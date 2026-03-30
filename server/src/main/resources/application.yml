@@ -4,3 +4,16 @@ bookstore:
         admin-ttl: 7200000
         admin-token-name: token
         admin-check-enabled: true
+
+spring:
+    datasource:
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        # 应用在宿主机运行时使用 localhost；若应用也在同一 docker-compose 网络中运行，改为 mysql
+        url: jdbc:mysql://localhost:3306/bookstore_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+        username: bookstore_user
+        password: bookstore_pass
+mybatis:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.lanzinytt.entity
+    configuration:
+        map-underscore-to-camel-case: true
