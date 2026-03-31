@@ -4,8 +4,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
+import com.lanzinytt.constant.MessageConstant;
+import com.lanzinytt.constant.StatusConstant;
 import com.lanzinytt.dto.UserDTO;
 import com.lanzinytt.entity.User;
+import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.UserMapper;
 import com.lanzinytt.service.UserService;
 
@@ -26,18 +29,16 @@ public class UserServiceImpl implements UserService{
         User user=userMapper.getByUsername(username);
         if(user==null){
             //TODO 异常定义
-            // throw new Exception("用户不存在");
+            throw new BaseException(MessageConstant.ACCOUNT_NOT_FOUND);
         }
         password=DigestUtils.md5DigestAsHex(password.getBytes());
         if(!password.equals(user.getPassword())){
-            //TODO 异常定义
-            // throw new Exception("密码错误");
+            throw new BaseException(MessageConstant.PASSWORD_ERROR);
         }
-        // TODO if(user.getStatus()== "DISABLE"){
-        //     throw new Exception("账号被锁定");
-        // }
+        if(user.getStatus().equals(StatusConstant.DISABLE)){
+            throw new BaseException(MessageConstant.ACCOUNT_LOCKED);
+        }
         return user;
-
     }
 
 }

@@ -8,6 +8,7 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.lanzinytt.constant.JwtClaimsConstant;
+import com.lanzinytt.context.BaseContext;
 import com.lanzinytt.properties.JwtProperties;
 import com.lanzinytt.util.JwtUtil;
 
@@ -25,7 +26,8 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
     private JwtProperties jwtProperties;
 
     @Value("${bookstore.jwt.admin-check-enabled}")
-    private boolean adminCheckEnabled=true;
+    private boolean adminCheckEnabled;
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
@@ -40,22 +42,26 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
             Claims claims=JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
             Long Id=Long.valueOf(claims.get(JwtClaimsConstant.ID).toString());
             log.info("当前管理员id:",Id);
-            //TODO BaseContext设置ID
+            BaseContext.setCurrentId(Id);
             return true;
         }catch(Exception e){
-            if(!adminCheckEnabled){
+            if(!adminCheckEnabled&&token==null){
                 log.info("开发环境跳过令牌校验");
-                //TODO 开发环境BaseContext设置ID
+                BaseContext.setCurrentId(143322L);
                 return true;
             }
             response.setStatus(401);
             return false;
         }
     }
+
+    /**
+     * 显式删除threadlocal中缓存
+     */
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler,
             @Nullable Exception ex) throws Exception {
-            //TODO 显示清楚ThreadLocal中的ID
+                BaseContext.removeCurrentId();
         }
 }
 

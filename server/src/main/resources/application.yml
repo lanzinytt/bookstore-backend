@@ -3,7 +3,7 @@ bookstore:
         admin-secret-key: lanzinytt
         admin-ttl: 7200000
         admin-token-name: token
-        admin-check-enabled: true
+        admin-check-enabled: false
 
 spring:
     application:
