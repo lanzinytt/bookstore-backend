@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+
+// mybaits由于未知原因未正确初始化config，故使用自定义config
 @Configuration
 public class MyBatisConfiguration {
 

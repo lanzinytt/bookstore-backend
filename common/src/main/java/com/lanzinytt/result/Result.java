@@ -2,10 +2,16 @@ package com.lanzinytt.result;
 
 import java.io.Serializable;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+
+/**
+ * 统一返回结果
+ */
 @Data
 public class Result<T> implements Serializable {
+    @Schema(description = "返回代码")
     private Integer code;
     private String msg;
     private T data;

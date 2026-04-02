@@ -15,11 +15,24 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
+
+
+    /**
+     * 后端逻辑中异常处理
+     * @param ex
+     * @return
+     */
     @ExceptionHandler
     public Result<Object> exceptionHandler(BaseException ex){
         log.error("异常信息：{}",ex.getMessage());
         return Result.error(ex.getMessage());
     }
+
+    /**
+     * 数据库mysql逻辑中异常处理
+     * @param ex
+     * @return
+     */
     @ExceptionHandler
     //TODO 改为Object，不知道会不会错
     public Result<Object> exceptuonHandler(SQLIntegrityConstraintViolationException ex){

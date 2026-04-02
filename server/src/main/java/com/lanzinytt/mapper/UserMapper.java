@@ -7,6 +7,10 @@ import com.lanzinytt.entity.User;
 
 @Mapper
 public interface UserMapper {
-
+    /**
+     * 根据用户名返回用户实体
+     * @param username
+     * @return
+     */
     User getByUsername(@Param("username") String username);
 }

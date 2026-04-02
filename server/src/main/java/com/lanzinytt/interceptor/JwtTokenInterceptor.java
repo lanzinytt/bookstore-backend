@@ -25,9 +25,12 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
     @Autowired
     private JwtProperties jwtProperties;
 
-    @Value("${bookstore.jwt.admin-check-enabled}")
-    private boolean adminCheckEnabled;
+    @Value("${bookstore.jwt.Sign-check-enabled}")
+    private boolean SignCheckEnabled;
 
+    /**
+     * 拦截器做token校验
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
@@ -35,17 +38,17 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
             return true; //当前拦截的不是动态方法直接放行
         }
         //1、从请求头中获取令牌
-        String token =request.getHeader(jwtProperties.getAdminTokenName());
+        String token =request.getHeader(jwtProperties.getSignTokenName());
         //2、校验令牌
         try{
             log.info("jwt校验:{}",token);
-            Claims claims=JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
+            Claims claims=JwtUtil.parseJWT(jwtProperties.getSignSecretKey(), token);
             Long Id=Long.valueOf(claims.get(JwtClaimsConstant.ID).toString());
             log.info("当前管理员id:",Id);
             BaseContext.setCurrentId(Id);
             return true;
         }catch(Exception e){
-            if(!adminCheckEnabled&&token==null){
+            if(!SignCheckEnabled&&token==null){
                 log.info("开发环境跳过令牌校验");
                 BaseContext.setCurrentId(143322L);
                 return true;
