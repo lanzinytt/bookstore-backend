@@ -47,4 +47,14 @@ public class GlobalExceptionHandler {
             return Result.error(MessageConstant.UNKNOWN_ERROR);
         }
     }
+    /**
+     * 保险异常处理
+     * @param ex
+     * @return
+     */
+    @ExceptionHandler
+        public Result<Object> finalExceptionHandler(Exception ex){
+            log.error("系统异常：", ex);
+            return Result.error(MessageConstant.UNKNOWN_ERROR);
+    }
 }

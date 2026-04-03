@@ -26,6 +26,9 @@ public class ShareCodeServiceImpl implements ShareCodeService{
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /**
+     * 新建邀请码
+     */
     @Override
     public ShareCode newShareCode(ShareCodeDTO shareCodeDTO) {
         String code;
@@ -50,6 +53,10 @@ public class ShareCodeServiceImpl implements ShareCodeService{
         return shareCode;
     }
 
+    /**
+     * 获取随机邀请码
+     * @return
+     */
     private String getRandomString(){
         StringBuilder sb=new StringBuilder();
         for(int i=0;i<ShareCodeConstant.CODE_LENTH;i++){

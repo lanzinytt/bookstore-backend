@@ -5,7 +5,6 @@ import java.util.Map;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -84,6 +83,11 @@ public class UserController {
         return Result.success(userVO);
     }
 
+    /**
+     * 使用jwt签名token
+     * @param user
+     * @return
+     */
     private String getToken(User user){
         Map<String,Object> claims=new HashMap<>();
         claims.put(JwtClaimsConstant.ID,user.getId());

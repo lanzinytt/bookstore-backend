@@ -30,6 +30,9 @@ public class UserServiceImpl implements UserService{
     @Autowired
     ShareCodeMapper shareCodeMapper;
 
+    /**
+     * 根据账密登录
+     */
     @Override
     public User login(UserDTO loginDTO) {
         String username=loginDTO.getUsername();
@@ -50,6 +53,9 @@ public class UserServiceImpl implements UserService{
         return user;
     }
 
+    /**
+     * 根据邀请码注册
+     */
     @Override
     public User register(UserDTO userDTO) {
         String code = userDTO.getCode();
