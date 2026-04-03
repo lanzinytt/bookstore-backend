@@ -25,7 +25,7 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
     @Autowired
     private JwtProperties jwtProperties;
 
-    @Value("${bookstore.jwt.Sign-check-enabled}")
+    @Value("${bookstore.jwt.sign-check-enabled}")
     private boolean SignCheckEnabled;
 
     /**

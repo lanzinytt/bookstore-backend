@@ -1,9 +1,9 @@
 bookstore:
     jwt:
-        admin-secret-key: lanzinytt
-        admin-ttl: 7200000
-        admin-token-name: token
-        admin-check-enabled: false
+        sign-secret-key: lanzinytt
+        sign-ttl: 7200000
+        sign-token-name: token
+        sign-check-enabled: false
 
 spring:
     application:
@@ -18,7 +18,7 @@ spring:
 server:
     port: 8888
 
-mybatis:
+mybatis-plus:
     mapper-locations: classpath:mapper/*.xml
     type-aliases-package: com.lanzinytt.entity
     configuration:
