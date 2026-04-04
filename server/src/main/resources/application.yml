@@ -1,6 +1,6 @@
 bookstore:
     jwt:
-        sign-secret-key: lanzinytt
+        sign-secret-key: lanzinytt-sign-secret-key-1111111111111111111111
         sign-ttl: 7200000
         sign-token-name: token
         sign-check-enabled: false

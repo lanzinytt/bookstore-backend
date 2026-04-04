@@ -17,9 +17,6 @@ public class UserVO {
 
     @Schema(description = "用户名")
     private String username;
-
-    @Schema(description = "姓名")
-    private String name;
     
     @Schema(description = "jwt令牌")
     private String token;

@@ -53,7 +53,7 @@ public class UserController {
         log.info("登录:{}",userDTO);
         User user=userService.login(userDTO);
         UserVO userVO=UserVO.builder().id(user.getId()).username(user.getUsername())
-                        .name(user.getName()).token(getToken(user)).build();
+                        .token(getToken(user)).build();
         return Result.success(userVO);
     }    
 
@@ -79,7 +79,7 @@ public class UserController {
         log.info("用户根据邀请码注册:{}",userDTO);
         User user=userService.register(userDTO);
         UserVO userVO=UserVO.builder().id(user.getId()).username(user.getUsername())
-                .name(user.getName()).token(getToken(user)).build();
+                .token(getToken(user)).build();
         return Result.success(userVO);
     }
 
