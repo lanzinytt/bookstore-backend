@@ -42,6 +42,9 @@ public class Book {
     
     @Schema(description = "库存")
     private Long stock;
+
+    @Schema(description = "描述")
+    private String description;
     
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

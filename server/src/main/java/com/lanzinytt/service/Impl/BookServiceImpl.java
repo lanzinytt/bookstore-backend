@@ -86,10 +86,16 @@ public class BookServiceImpl implements BookService{
         long pageSize = bookQueryDTO.getPageSize() == null || bookQueryDTO.getPageSize() < 1 ? 10L : bookQueryDTO.getPageSize();
 
         LambdaQueryWrapper<Book> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(StringUtils.hasText(bookQueryDTO.getTitleLike()), Book::getTitle, bookQueryDTO.getTitleLike())
-                .like(StringUtils.hasText(bookQueryDTO.getAuthorLike()), Book::getAuthor, bookQueryDTO.getAuthorLike())
-                .in(!CollectionUtils.isEmpty(bookQueryDTO.getCategoryIdList()), Book::getCategoryId, bookQueryDTO.getCategoryIdList())
-                .in(!CollectionUtils.isEmpty(bookQueryDTO.getPublisherIdList()), Book::getPublisherId, bookQueryDTO.getPublisherIdList());
+        boolean hasTitleLike = StringUtils.hasText(bookQueryDTO.getTitleLike());
+        boolean hasAuthorLike = StringUtils.hasText(bookQueryDTO.getAuthorLike());
+
+        wrapper.and(hasTitleLike || hasAuthorLike, w -> w
+                .like(hasTitleLike, Book::getTitle, bookQueryDTO.getTitleLike())
+                .or(hasTitleLike && hasAuthorLike)
+                .like(hasAuthorLike, Book::getAuthor, bookQueryDTO.getAuthorLike()));
+
+        wrapper.in(!CollectionUtils.isEmpty(bookQueryDTO.getCategoryIdList()), Book::getCategoryId, bookQueryDTO.getCategoryIdList())
+            .in(!CollectionUtils.isEmpty(bookQueryDTO.getPublisherIdList()), Book::getPublisherId, bookQueryDTO.getPublisherIdList());
 
         Integer sortByMethod = bookQueryDTO.getSortByMethod();
         if (sortByMethod == null) {

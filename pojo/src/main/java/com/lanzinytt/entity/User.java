@@ -20,9 +20,6 @@ import lombok.NoArgsConstructor;
 @TableName("user")
 @Schema(description = "用户数据")
 public class User {
-    @Schema(description = "序列化ID")
-    private static final long serialVersionUID=1L; //TODO 序列化
-    
     @Schema(description = "ID")
     @TableId(type = IdType.AUTO)
     private Long id;
@@ -30,8 +27,7 @@ public class User {
     @Schema(description = "昵称（实际登录时传入）")
     private String username;
 
-    @Schema(description = "用户真实姓名")
-    private String name;
+
 
     @Schema(description = "密码")
     private String password;
