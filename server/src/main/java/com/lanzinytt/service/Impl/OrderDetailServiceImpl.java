@@ -20,4 +20,32 @@ public class OrderDetailServiceImpl implements OrderDetailService {
             throw new BaseException("插入订单详情失败");
         }
     }
+
+    @Override
+    public OrderDetail query(Long id) {
+        OrderDetail orderDetail=orderDetailMapper.selectById(id);
+        if(orderDetail==null){
+            throw new BaseException("订单详情不存在");
+        }
+        return orderDetail;
+    }
+
+    @Override
+    public void update(OrderDetail orderDetail) {
+        if (orderDetail.getId() == null) {
+            throw new BaseException("订单详情ID不能为空");
+        }
+        if (orderDetailMapper.updateById(orderDetail) <= 0) {
+            throw new BaseException("更新订单详情失败");
+        }
+    }
+
+    @Override
+    public void delete(Long id) {
+        query(id);
+        if (orderDetailMapper.deleteById(id) <= 0) {
+            throw new BaseException("删除订单详情失败");
+        }
+    }
+
 }

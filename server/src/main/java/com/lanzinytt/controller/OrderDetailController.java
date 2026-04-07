@@ -1,6 +1,8 @@
 package com.lanzinytt.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,4 +32,28 @@ public class OrderDetailController {
         orderDetailService.insert(orderDetail);
         return Result.success();
     }
+
+    @GetMapping("/query/{id}")
+    @Operation(summary = "根据订单详情ID查询", description = "")
+    public Result<OrderDetail> query(@PathVariable("id") Long id) {
+        log.info("查询订单详情:{}", id);
+        return Result.success(orderDetailService.query(id));
+    }
+
+    @PostMapping("/update")
+    @Operation(summary = "更新订单详情", description = "")
+    public Result<Void> update(@RequestBody OrderDetail orderDetail) {
+        log.info("更新订单详情:{}", orderDetail);
+        orderDetailService.update(orderDetail);
+        return Result.success();
+    }
+
+    @PostMapping("/delete/{id}")
+    @Operation(summary = "删除订单详情", description = "")
+    public Result<Void> delete(@PathVariable("id") Long id) {
+        log.info("删除订单详情:{}", id);
+        orderDetailService.delete(id);
+        return Result.success();
+    }
+
 }

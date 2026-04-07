@@ -3,10 +3,14 @@ package com.lanzinytt.service.Impl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lanzinytt.dto.PublisherQueryDTO;
 import com.lanzinytt.entity.Publisher;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.PublisherMapper;
 import com.lanzinytt.service.PublisherService;
+import com.lanzinytt.vo.PageVO;
 
 @Service
 public class PublisherServiceImpl implements PublisherService {
@@ -19,5 +23,53 @@ public class PublisherServiceImpl implements PublisherService {
         if (publisherMapper.insert(publisher) <= 0) {
             throw new BaseException("插入出版商失败");
         }
+    }
+
+    @Override
+    public Publisher query(Long id) {
+        Publisher publisher = publisherMapper.selectById(id);
+        if (publisher == null) {
+            throw new BaseException("出版商不存在");
+        }
+        return publisher;
+    }
+
+    @Override
+    public void update(Publisher publisher) {
+        if (publisher.getId() == null) {
+            throw new BaseException("出版商ID不能为空");
+        }
+        if (publisherMapper.updateById(publisher) <= 0) {
+            throw new BaseException("更新出版商失败");
+        }
+    }
+
+    @Override
+    public void delete(Long id) {
+        query(id);
+        if (publisherMapper.deleteById(id) <= 0) {
+            throw new BaseException("删除出版商失败");
+        }
+    }
+
+    @Override
+    public PageVO<Publisher> pageQuery(PublisherQueryDTO publisherQueryDTO) {
+        long pageNum = publisherQueryDTO.getPage() == null || publisherQueryDTO.getPage() < 1 ? 1L : publisherQueryDTO.getPage();
+        long pageSize = publisherQueryDTO.getPageSize() == null || publisherQueryDTO.getPageSize() < 1 ? 10L : publisherQueryDTO.getPageSize();
+
+        LambdaQueryWrapper<Publisher> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByDesc(Publisher::getUpdateTime);
+
+        Page<Publisher> page = publisherMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        long total = page.getTotal();
+        long totalPages = (total + pageSize - 1) / pageSize;
+
+        return PageVO.<Publisher>builder()
+                .page(pageNum)
+                .pageSize(pageSize)
+                .total(total)
+                .totalPages(totalPages)
+                .list(page.getRecords())
+                .build();
     }
 }

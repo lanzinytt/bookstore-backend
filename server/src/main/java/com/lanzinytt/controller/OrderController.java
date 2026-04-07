@@ -1,14 +1,18 @@
 package com.lanzinytt.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.lanzinytt.dto.OrderQueryDTO;
 import com.lanzinytt.entity.Order;
 import com.lanzinytt.result.Result;
 import com.lanzinytt.service.OrderService;
+import com.lanzinytt.vo.PageVO;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,5 +33,36 @@ public class OrderController {
         log.info("插入订单:{}", order);
         orderService.insert(order);
         return Result.success();
+    }
+
+    @GetMapping("/query/{id}")
+    @Operation(summary = "根据订单ID查询", description = "")
+    public Result<Order> query(@PathVariable("id") Long id) {
+        log.info("查询订单:{}", id);
+        return Result.success(orderService.query(id));
+    }
+
+    @PostMapping("/update")
+    @Operation(summary = "更新订单", description = "")
+    public Result<Void> update(@RequestBody Order order) {
+        log.info("更新订单:{}", order);
+        orderService.update(order);
+        return Result.success();
+    }
+
+    @PostMapping("/delete/{id}")
+    @Operation(summary = "删除订单", description = "")
+    public Result<Void> delete(@PathVariable("id") Long id) {
+        log.info("删除订单:{}", id);
+        orderService.delete(id);
+        return Result.success();
+    }
+
+    @PostMapping("/page")
+    @Operation(summary = "订单分页查询", description = "")
+    public Result<PageVO<Order>> page(@RequestBody OrderQueryDTO orderQueryDTO) {
+        log.info("订单分页查询:{}", orderQueryDTO);
+        PageVO<Order> pageVO = orderService.pageQuery(orderQueryDTO);
+        return Result.success(pageVO);
     }
 }
