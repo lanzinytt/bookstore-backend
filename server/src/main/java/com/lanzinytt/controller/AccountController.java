@@ -10,61 +10,65 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.lanzinytt.annotation.AdminOnly;
 import com.lanzinytt.constant.JwtClaimsConstant;
+import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.context.BaseContext;
 import com.lanzinytt.dto.ShareCodeDTO;
 import com.lanzinytt.dto.UserDTO;
+import com.lanzinytt.entity.Account;
 import com.lanzinytt.entity.ShareCode;
-import com.lanzinytt.entity.User;
 import com.lanzinytt.properties.JwtProperties;
 import com.lanzinytt.result.Result;
+import com.lanzinytt.service.AccountService;
 import com.lanzinytt.service.ShareCodeService;
-import com.lanzinytt.service.UserService;
 import com.lanzinytt.util.JwtUtil;
 import com.lanzinytt.vo.ShareCodeVO;
-import com.lanzinytt.vo.UserVO;
+import com.lanzinytt.vo.AccountVO;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
-@RequestMapping("/user")
+@RequestMapping("/account")
 @Slf4j
-@Tag(name="用户管理",description = "用户登录注册相关接口")
-public class UserController {
+@Tag(name="账户管理",description = "账户登录、注册、邀请码相关接口")
+public class AccountController {
     
     @Autowired
     private JwtProperties jwtProperties;
     
     @Autowired
-    private UserService userService;
+    private AccountService accountService;
 
     @Autowired
     private ShareCodeService shareCodeService;
+    
     /**
-     * 用户登录
+     * 账户登录
      * @param loginDTO
      * @return
      */
     @PostMapping("/auth")
-    @Operation(summary = "用户登录", description = "根据用户名和密码登录")
-    public Result<UserVO> login(@RequestBody UserDTO userDTO){
+    @Operation(summary = "账户登录", description = "根据用户名和密码登录")
+    public Result<AccountVO> login(@RequestBody UserDTO userDTO){
         log.info("登录:{}",userDTO);
-        User user=userService.login(userDTO);
-        UserVO userVO=UserVO.builder().id(user.getId()).username(user.getUsername())
-                        .token(getToken(user)).build();
-        return Result.success(userVO);
+        Account account=accountService.login(userDTO);
+        AccountVO accountVO=AccountVO.builder().id(account.getId()).username(account.getUsername())
+                        .role(account.getRole()).token(getToken(account)).build();
+        return Result.success(accountVO);
     }    
 
     /**
-     * 用户获取邀请码
+     * 获取邀请码（仅超级管理员可用）
      */
+    @AdminOnly(RoleConstant.SUPER_ADMIN)
     @PostMapping("/sharecode")
-    @Operation(summary = "用户获取邀请码", description = "申请一定时限的邀请码")
+    @Operation(summary = "获取邀请码", description = "申请一定时限的邀请码（需要超级管理员权限）")
     public Result<ShareCodeVO> getShareCode(@RequestBody ShareCodeDTO shareCodeDTO){
         Long Id = BaseContext.getCurrentId();
-        log.info("用户{}申请邀请码",Id);
+        log.info("账户{}申请邀请码",Id);
         ShareCode shareCode=shareCodeService.newShareCode(shareCodeDTO);
         ShareCodeVO shareCodeVO=new ShareCodeVO();
         BeanUtils.copyProperties(shareCode, shareCodeVO);
@@ -72,25 +76,29 @@ public class UserController {
     }
 
     /**
-     * 用户凭邀请注册
+     * 账户凭邀请注册
+     * @param userDTO
+     * @return
      */
     @PostMapping("/register")
-    public Result<UserVO> register(@RequestBody UserDTO userDTO){
-        log.info("用户根据邀请码注册:{}",userDTO);
-        User user=userService.register(userDTO);
-        UserVO userVO=UserVO.builder().id(user.getId()).username(user.getUsername())
-                .token(getToken(user)).build();
-        return Result.success(userVO);
+    @Operation(summary = "账户注册", description = "根据邀请码注册新账户")
+    public Result<AccountVO> register(@RequestBody UserDTO userDTO){
+        log.info("账户根据邀请码注册:{}",userDTO);
+        Account account=accountService.register(userDTO);
+        AccountVO accountVO=AccountVO.builder().id(account.getId()).username(account.getUsername())
+                .role(account.getRole()).token(getToken(account)).build();
+        return Result.success(accountVO);
     }
 
     /**
      * 使用jwt签名token
-     * @param user
+     * @param account
      * @return
      */
-    private String getToken(User user){
+    private String getToken(Account account){
         Map<String,Object> claims=new HashMap<>();
-        claims.put(JwtClaimsConstant.ID,user.getId());
+        claims.put(JwtClaimsConstant.ID, account.getId());
+        claims.put(JwtClaimsConstant.ROLE, account.getRole());
         return JwtUtil.createJWT(jwtProperties.getSignSecretKey(), jwtProperties.getSignTtl(), claims);
     }
 }

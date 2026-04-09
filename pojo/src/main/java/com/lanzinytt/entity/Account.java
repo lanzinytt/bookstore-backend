@@ -17,23 +17,24 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName("user")
-@Schema(description = "用户数据")
-public class User {
+@TableName("account")
+@Schema(description = "账户数据（管理员账户系统）")
+public class Account {
     @Schema(description = "ID")
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    @Schema(description = "昵称（实际登录时传入）")
+    @Schema(description = "登录用户名")
     private String username;
-
-
 
     @Schema(description = "密码")
     private String password;
 
-    @Schema(description = "用户账号启用状态")
+    @Schema(description = "账户启用状态")
     private Integer status;
+
+    @Schema(description = "角色 0=普通用户 1=普通管理员 2=超级管理员")
+    private Integer role;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

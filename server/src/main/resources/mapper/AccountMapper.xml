@@ -2,27 +2,28 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lanzinytt.mapper.UserMapper">
+<mapper namespace="com.lanzinytt.mapper.AccountMapper">
 
-    <resultMap id="UserResultMap" type="com.lanzinytt.entity.User">
+    <resultMap id="AccountResultMap" type="com.lanzinytt.entity.Account">
         <id column="id" property="id"/>
         <result column="username" property="username"/>
-        <result column="name" property="name"/>
         <result column="password" property="password"/>
         <result column="status" property="status"/>
+        <result column="role" property="role"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
-    <select id="getByUsername" parameterType="string" resultMap="UserResultMap">
+    <select id="getByUsername" parameterType="string" resultMap="AccountResultMap">
         select
             id,
             username,
             password,
             status,
+            role,
             create_time,
             update_time
-        from user
+        from account
         where username = #{username}
         limit 1
     </select>

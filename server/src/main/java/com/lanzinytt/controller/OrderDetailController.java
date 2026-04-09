@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.lanzinytt.annotation.AdminOnly;
+import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.entity.OrderDetail;
 import com.lanzinytt.result.Result;
 import com.lanzinytt.service.OrderDetailService;
@@ -16,6 +18,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
+@AdminOnly(RoleConstant.ADMIN)
 @RestController
 @RequestMapping("/order-detail")
 @Slf4j

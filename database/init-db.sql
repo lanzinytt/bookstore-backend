@@ -38,12 +38,13 @@ CREATE TABLE IF NOT EXISTS book (
   INDEX idx_publisher (publisher_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 创建客户账户表
-CREATE TABLE IF NOT EXISTS user (
+-- 创建管理员账户表（原为user表，改名为account）
+CREATE TABLE IF NOT EXISTS account (
   id INT PRIMARY KEY AUTO_INCREMENT,
   username VARCHAR(64) NOT NULL UNIQUE,
   password VARCHAR(255) NOT NULL,
   status INT DEFAULT 1,
+  role INT DEFAULT 0 COMMENT '0=普通用户,1=普通管理员,2=超级管理员',
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

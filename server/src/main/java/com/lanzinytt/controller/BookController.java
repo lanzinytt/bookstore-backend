@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.lanzinytt.annotation.AdminOnly;
+import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.dto.BookDTO;
 import com.lanzinytt.dto.BookQueryDTO;
 import com.lanzinytt.entity.Book;
@@ -19,6 +21,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
+@AdminOnly(RoleConstant.ADMIN)
 @RestController
 @RequestMapping("/book")
 @Slf4j

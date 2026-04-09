@@ -10,25 +10,26 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lanzinytt.constant.MessageConstant;
+import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.constant.StatusConstant;
 import com.lanzinytt.dto.UserDTO;
+import com.lanzinytt.entity.Account;
 import com.lanzinytt.entity.ShareCode;
-import com.lanzinytt.entity.User;
 import com.lanzinytt.exception.BaseException;
+import com.lanzinytt.mapper.AccountMapper;
 import com.lanzinytt.mapper.CustomerMapper;
 import com.lanzinytt.mapper.ShareCodeMapper;
-import com.lanzinytt.mapper.UserMapper;
-import com.lanzinytt.service.UserService;
+import com.lanzinytt.service.AccountService;
 import com.lanzinytt.vo.PageVO;
 
 import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j
-public class UserServiceImpl implements UserService{
+public class AccountServiceImpl implements AccountService{
     
     @Autowired
-    UserMapper userMapper;
+    AccountMapper accountMapper;
 
     @Autowired
     ShareCodeMapper shareCodeMapper;
@@ -40,30 +41,29 @@ public class UserServiceImpl implements UserService{
      * 根据账密登录
      */
     @Override
-    public User login(UserDTO loginDTO) {
+    public Account login(UserDTO loginDTO) {
         String username=loginDTO.getUsername();
         String password=loginDTO.getPassword();
         
-        User user=userMapper.getByUsername(username);
-        if(user==null){
-            //TODO 异常定义
+        Account account=accountMapper.getByUsername(username);
+        if(account==null){
             throw new BaseException(MessageConstant.ACCOUNT_NOT_FOUND);
         }
         password=DigestUtils.md5DigestAsHex(password.getBytes());
-        if(!password.equals(user.getPassword())){
+        if(!password.equals(account.getPassword())){
             throw new BaseException(MessageConstant.PASSWORD_ERROR);
         }
-        if(user.getStatus().equals(StatusConstant.DISABLE)){
+        if(account.getStatus().equals(StatusConstant.DISABLE)){
             throw new BaseException(MessageConstant.ACCOUNT_LOCKED);
         }
-        return user;
+        return account;
     }
 
     /**
      * 根据邀请码注册
      */
     @Override
-    public User register(UserDTO userDTO) {
+    public Account register(UserDTO userDTO) {
         String code = userDTO.getCode();
         ShareCode shareCode = shareCodeMapper.selectOne(new LambdaQueryWrapper<ShareCode>()
                 .eq(ShareCode::getCode, code)
@@ -77,82 +77,86 @@ public class UserServiceImpl implements UserService{
         if(shareCode.getExpiresAt() != null && shareCode.getExpiresAt().isBefore(LocalDateTime.now())){
             shareCodeMapper.update(null, new LambdaUpdateWrapper<ShareCode>()
                 .set(ShareCode::isStatus, false)
-                .eq(ShareCode::getCode, code)); //顺手更新表中无效的内容
+                .eq(ShareCode::getCode, code));
             throw new BaseException("邀请码已失效");
         }
 
-        User existed = userMapper.getByUsername(userDTO.getUsername());
+        Account existed = accountMapper.getByUsername(userDTO.getUsername());
         if(existed != null){
             throw new BaseException(MessageConstant.ACCOUNT_EXISTED);
         }
 
-        User user = User.builder()
+        Account account = Account.builder()
                 .username(userDTO.getUsername())
                 .password(DigestUtils.md5DigestAsHex(userDTO.getPassword().getBytes()))
                 .status(StatusConstant.ENABLE)
+                .role(RoleConstant.USER)
                 .build();
-        userMapper.insert(user);
+        accountMapper.insert(account);
 
         shareCodeMapper.update(null, new LambdaUpdateWrapper<ShareCode>()
                 .set(ShareCode::isStatus, false)
                 .eq(ShareCode::getCode, code));
 
-        return user;
+        return account;
     }
 
     @Override
-    public void insert(User user) {
-        if (user == null) {
-            throw new BaseException("用户不能为空");
+    public void insert(Account account) {
+        if (account == null) {
+            throw new BaseException("账户不能为空");
         }
         // 密码需要MD5加密
-        if (user.getPassword() != null) {
-            user.setPassword(DigestUtils.md5DigestAsHex(user.getPassword().getBytes()));
+        if (account.getPassword() != null) {
+            account.setPassword(DigestUtils.md5DigestAsHex(account.getPassword().getBytes()));
         }
-        if (userMapper.insert(user) <= 0) {
-            throw new BaseException("插入用户失败");
+        if (account.getRole() == null) {
+            account.setRole(RoleConstant.USER);
+        }
+        if (accountMapper.insert(account) <= 0) {
+            throw new BaseException("插入账户失败");
         }
     }
 
     @Override
-    public User query(Long id) {
-        User user = userMapper.selectById(id);
-        if (user == null) {
-            throw new BaseException("用户不存在");
+    public Account query(Long id) {
+        Account account = accountMapper.selectById(id);
+        if (account == null) {
+            throw new BaseException("账户不存在");
         }
-        return user;
+        return account;
     }
 
     @Override
-    public void update(User user) {
-        if (user.getId() == null) {
-            throw new BaseException("用户ID不能为空");
+    public void update(Account account) {
+        if (account.getId() == null) {
+            throw new BaseException("账户ID不能为空");
         }
-        if (userMapper.updateById(user) <= 0) {
-            throw new BaseException("更新用户失败");
+        if (accountMapper.updateById(account) <= 0) {
+            throw new BaseException("更新账户失败");
         }
     }
 
     @Override
     public void delete(Long id) {
         query(id);
-        // 删除用户前，级联删除关联的客户记录
+        // 删除账户前，级联删除关联的客户记录
         customerMapper.deleteByAccountId(id);
-        if (userMapper.deleteById(id) <= 0) {
-            throw new BaseException("删除用户失败");
+        if (accountMapper.deleteById(id) <= 0) {
+            throw new BaseException("删除账户失败");
         }
     }
 
     @Override
-    public PageVO<User> pageQuery(Long page, Long pageSize) {
+    public PageVO<Account> pageQuery(Long page, Long pageSize) {
         long pageNum = page == null || page < 1 ? 1L : page;
         long size = pageSize == null || pageSize < 1 ? 10L : pageSize;
 
-        Page<User> pageResult = userMapper.selectPage(new Page<>(pageNum, size), null);
+        Page<Account> pageResult = accountMapper.selectPage(new Page<>(pageNum, size), null);
         long total = pageResult.getTotal();
         long totalPages = (total + size - 1) / size;
 
-        return PageVO.<User>builder()
+        return PageVO.<Account>builder()
                 .page(pageNum)
                 .pageSize(size)
                 .total(total)

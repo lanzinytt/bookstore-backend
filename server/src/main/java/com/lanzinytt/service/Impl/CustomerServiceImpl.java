@@ -50,7 +50,6 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public void delete(Long id) {
-        Customer customer = query(id);
         // 删除客户前，级联删除相关的订单
         orderMapper.deleteByCustomerId(id);
         if (customerMapper.deleteById(id) <= 0) {

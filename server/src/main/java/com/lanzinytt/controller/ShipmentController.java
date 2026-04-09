@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.lanzinytt.annotation.AdminOnly;
+import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.dto.ShipmentQueryDTO;
 import com.lanzinytt.entity.Shipment;
 import com.lanzinytt.result.Result;
@@ -18,6 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
+@AdminOnly(RoleConstant.ADMIN)
 @RestController
 @RequestMapping("/shipment")
 @Slf4j
