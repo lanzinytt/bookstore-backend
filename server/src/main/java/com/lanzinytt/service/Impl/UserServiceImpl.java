@@ -8,15 +8,18 @@ import org.springframework.util.DigestUtils;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lanzinytt.constant.MessageConstant;
 import com.lanzinytt.constant.StatusConstant;
 import com.lanzinytt.dto.UserDTO;
 import com.lanzinytt.entity.ShareCode;
 import com.lanzinytt.entity.User;
 import com.lanzinytt.exception.BaseException;
+import com.lanzinytt.mapper.CustomerMapper;
 import com.lanzinytt.mapper.ShareCodeMapper;
 import com.lanzinytt.mapper.UserMapper;
 import com.lanzinytt.service.UserService;
+import com.lanzinytt.vo.PageVO;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -29,6 +32,9 @@ public class UserServiceImpl implements UserService{
 
     @Autowired
     ShareCodeMapper shareCodeMapper;
+
+    @Autowired
+    private CustomerMapper customerMapper;
 
     /**
      * 根据账密登录
@@ -92,6 +98,67 @@ public class UserServiceImpl implements UserService{
                 .eq(ShareCode::getCode, code));
 
         return user;
+    }
+
+    @Override
+    public void insert(User user) {
+        if (user == null) {
+            throw new BaseException("用户不能为空");
+        }
+        // 密码需要MD5加密
+        if (user.getPassword() != null) {
+            user.setPassword(DigestUtils.md5DigestAsHex(user.getPassword().getBytes()));
+        }
+        if (userMapper.insert(user) <= 0) {
+            throw new BaseException("插入用户失败");
+        }
+    }
+
+    @Override
+    public User query(Long id) {
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BaseException("用户不存在");
+        }
+        return user;
+    }
+
+    @Override
+    public void update(User user) {
+        if (user.getId() == null) {
+            throw new BaseException("用户ID不能为空");
+        }
+        if (userMapper.updateById(user) <= 0) {
+            throw new BaseException("更新用户失败");
+        }
+    }
+
+    @Override
+    public void delete(Long id) {
+        query(id);
+        // 删除用户前，级联删除关联的客户记录
+        customerMapper.deleteByAccountId(id);
+        if (userMapper.deleteById(id) <= 0) {
+            throw new BaseException("删除用户失败");
+        }
+    }
+
+    @Override
+    public PageVO<User> pageQuery(Long page, Long pageSize) {
+        long pageNum = page == null || page < 1 ? 1L : page;
+        long size = pageSize == null || pageSize < 1 ? 10L : pageSize;
+
+        Page<User> pageResult = userMapper.selectPage(new Page<>(pageNum, size), null);
+        long total = pageResult.getTotal();
+        long totalPages = (total + size - 1) / size;
+
+        return PageVO.<User>builder()
+                .page(pageNum)
+                .pageSize(size)
+                .total(total)
+                .totalPages(totalPages)
+                .list(pageResult.getRecords())
+                .build();
     }
 
 }

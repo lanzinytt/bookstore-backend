@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lanzinytt.dto.PublisherQueryDTO;
 import com.lanzinytt.entity.Publisher;
 import com.lanzinytt.exception.BaseException;
+import com.lanzinytt.mapper.BookMapper;
 import com.lanzinytt.mapper.PublisherMapper;
 import com.lanzinytt.service.PublisherService;
 import com.lanzinytt.vo.PageVO;
@@ -17,6 +18,9 @@ public class PublisherServiceImpl implements PublisherService {
 
     @Autowired
     private PublisherMapper publisherMapper;
+
+    @Autowired
+    private BookMapper bookMapper;
 
     @Override
     public void insert(Publisher publisher) {
@@ -47,6 +51,8 @@ public class PublisherServiceImpl implements PublisherService {
     @Override
     public void delete(Long id) {
         query(id);
+        // 删除出版商前，将关联的图书的publisherId设为NULL（外键约束）
+        bookMapper.setNullPublisherIdByPublisherId(id);
         if (publisherMapper.deleteById(id) <= 0) {
             throw new BaseException("删除出版商失败");
         }

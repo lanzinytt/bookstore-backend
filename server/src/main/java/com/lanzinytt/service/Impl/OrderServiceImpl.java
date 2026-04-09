@@ -8,7 +8,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lanzinytt.dto.OrderQueryDTO;
 import com.lanzinytt.entity.Order;
 import com.lanzinytt.exception.BaseException;
+import com.lanzinytt.mapper.OrderDetailMapper;
 import com.lanzinytt.mapper.OrderMapper;
+import com.lanzinytt.mapper.ShipmentMapper;
 import com.lanzinytt.service.OrderService;
 import com.lanzinytt.vo.PageVO;
 
@@ -17,6 +19,12 @@ public class OrderServiceImpl implements OrderService {
 
     @Autowired
     private OrderMapper orderMapper;
+
+    @Autowired
+    private OrderDetailMapper orderDetailMapper;
+
+    @Autowired
+    private ShipmentMapper shipmentMapper;
 
     @Override
     public void insert(Order order) {
@@ -47,6 +55,9 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public void delete(Long id) {
         query(id);
+        // 删除订单前，级联删除相关的订单详情和物流信息
+        orderDetailMapper.deleteByOrderId(id);
+        shipmentMapper.deleteByOrderId(id);
         if (orderMapper.deleteById(id) <= 0) {
             throw new BaseException("删除订单失败");
         }

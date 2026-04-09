@@ -8,12 +8,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lanzinytt.constant.ShareCodeConstant;
 import com.lanzinytt.dto.ShareCodeDTO;
 import com.lanzinytt.entity.ShareCode;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.ShareCodeMapper;
 import com.lanzinytt.service.ShareCodeService;
+import com.lanzinytt.vo.PageVO;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -64,5 +66,61 @@ public class ShareCodeServiceImpl implements ShareCodeService{
         }
         return sb.toString();
     }
+
+    @Override
+    public void insert(ShareCode shareCode) {
+        if (shareCode == null) {
+            throw new BaseException("邀请码不能为空");
+        }
+        if (shareCodeMapper.insert(shareCode) <= 0) {
+            throw new BaseException("插入邀请码失败");
+        }
+    }
+
+    @Override
+    public ShareCode query(Long id) {
+        ShareCode shareCode = shareCodeMapper.selectById(id);
+        if (shareCode == null) {
+            throw new BaseException("邀请码不存在");
+        }
+        return shareCode;
+    }
+
+    @Override
+    public void update(ShareCode shareCode) {
+        if (shareCode.getId() == null) {
+            throw new BaseException("邀请码ID不能为空");
+        }
+        if (shareCodeMapper.updateById(shareCode) <= 0) {
+            throw new BaseException("更新邀请码失败");
+        }
+    }
+
+    @Override
+    public void delete(Long id) {
+        query(id);
+        if (shareCodeMapper.deleteById(id) <= 0) {
+            throw new BaseException("删除邀请码失败");
+        }
+    }
+
+    @Override
+    public PageVO<ShareCode> pageQuery(Long page, Long pageSize) {
+        long pageNum = page == null || page < 1 ? 1L : page;
+        long size = pageSize == null || pageSize < 1 ? 10L : pageSize;
+
+        Page<ShareCode> pageResult = shareCodeMapper.selectPage(new Page<>(pageNum, size), null);
+        long total = pageResult.getTotal();
+        long totalPages = (total + size - 1) / size;
+
+        return PageVO.<ShareCode>builder()
+                .page(pageNum)
+                .pageSize(size)
+                .total(total)
+                .totalPages(totalPages)
+                .list(pageResult.getRecords())
+                .build();
+    }
+
     //TODO 用户状态可能应该得和邀请码状态有一定绑定
 }

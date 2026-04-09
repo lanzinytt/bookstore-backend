@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.lanzinytt.entity.Category;
 import com.lanzinytt.exception.BaseException;
+import com.lanzinytt.mapper.BookMapper;
 import com.lanzinytt.mapper.CategoryMapper;
 import com.lanzinytt.service.CategoryService;
 import com.lanzinytt.vo.CategoryVO;
@@ -17,6 +18,9 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Autowired
     private CategoryMapper categoryMapper;
+
+    @Autowired
+    private BookMapper bookMapper;
 
     @Override
     public void insert(Category category) {
@@ -47,6 +51,8 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public void delete(Long id) {
         query(id);
+        // 删除分类前，将关联的图书的categoryId设为NULL（外键约束）
+        bookMapper.setNullCategoryIdByCategoryId(id);
         if (categoryMapper.deleteById(id) <= 0) {
             throw new BaseException("删除分类失败");
         }

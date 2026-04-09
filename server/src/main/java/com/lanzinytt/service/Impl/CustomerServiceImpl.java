@@ -9,6 +9,7 @@ import com.lanzinytt.dto.CustomerQueryDTO;
 import com.lanzinytt.entity.Customer;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.CustomerMapper;
+import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.service.CustomerService;
 import com.lanzinytt.vo.PageVO;
 
@@ -17,6 +18,9 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Autowired
     private CustomerMapper customerMapper;
+
+    @Autowired
+    private OrderMapper orderMapper;
 
     @Override
     public void insert(Customer customer) {
@@ -46,7 +50,9 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public void delete(Long id) {
-        query(id);
+        Customer customer = query(id);
+        // 删除客户前，级联删除相关的订单
+        orderMapper.deleteByCustomerId(id);
         if (customerMapper.deleteById(id) <= 0) {
             throw new BaseException("删除客户失败");
         }

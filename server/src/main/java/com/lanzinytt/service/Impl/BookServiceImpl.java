@@ -17,6 +17,7 @@ import org.springframework.util.StringUtils;
 import com.lanzinytt.entity.Book;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.BookMapper;
+import com.lanzinytt.mapper.OrderDetailMapper;
 import com.lanzinytt.service.BookService;
 import com.lanzinytt.vo.BookItemVO;
 import com.lanzinytt.vo.PageVO;
@@ -29,6 +30,9 @@ public class BookServiceImpl implements BookService{
 
     @Autowired
     private BookMapper bookMapper;
+
+    @Autowired
+    private OrderDetailMapper orderDetailMapper;
     
     /**
      * 根据ID查询图书
@@ -74,6 +78,8 @@ public class BookServiceImpl implements BookService{
     @Override
     public void delete(Long id) {
         query(id);
+        // 删除图书前，将关联的订单详情的bookId设为NULL（外键约束）
+        orderDetailMapper.setNullBookIdByBookId(id);
         if(bookMapper.deleteById(id) <= 0){
             throw new BaseException("删除图书失败");
         }
