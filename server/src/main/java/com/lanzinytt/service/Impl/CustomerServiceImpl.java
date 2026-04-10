@@ -10,6 +10,7 @@ import com.lanzinytt.entity.Customer;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.CustomerMapper;
 import com.lanzinytt.mapper.OrderMapper;
+import com.lanzinytt.mapper.AccountMapper;
 import com.lanzinytt.service.CustomerService;
 import com.lanzinytt.vo.PageVO;
 
@@ -22,8 +23,17 @@ public class CustomerServiceImpl implements CustomerService {
     @Autowired
     private OrderMapper orderMapper;
 
+    @Autowired
+    private AccountMapper accountMapper;
+
     @Override
     public void insert(Customer customer) {
+        if (customer.getAccountId() == null) {
+            throw new BaseException("账户ID不能为空");
+        }
+        if (accountMapper.selectById(customer.getAccountId()) == null) {
+            throw new BaseException("账户不存在");
+        }
         if (customerMapper.insert(customer) <= 0) {
             throw new BaseException("插入客户失败");
         }

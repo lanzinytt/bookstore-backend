@@ -9,6 +9,7 @@ import com.lanzinytt.dto.ShipmentQueryDTO;
 import com.lanzinytt.entity.Shipment;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.ShipmentMapper;
+import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.service.ShipmentService;
 import com.lanzinytt.vo.PageVO;
 
@@ -18,8 +19,17 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Autowired
     private ShipmentMapper shipmentMapper;
 
+    @Autowired
+    private OrderMapper orderMapper;
+
     @Override
     public void insert(Shipment shipment) {
+        if (shipment.getOrderId() == null) {
+            throw new BaseException("订单ID不能为空");
+        }
+        if (orderMapper.selectById(shipment.getOrderId()) == null) {
+            throw new BaseException("订单不存在");
+        }
         if (shipmentMapper.insert(shipment) <= 0) {
             throw new BaseException("插入物流信息失败");
         }

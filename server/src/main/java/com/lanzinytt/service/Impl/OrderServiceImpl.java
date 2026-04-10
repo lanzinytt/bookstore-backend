@@ -11,6 +11,7 @@ import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.OrderDetailMapper;
 import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.mapper.ShipmentMapper;
+import com.lanzinytt.mapper.CustomerMapper;
 import com.lanzinytt.service.OrderService;
 import com.lanzinytt.vo.PageVO;
 
@@ -26,8 +27,17 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private ShipmentMapper shipmentMapper;
 
+    @Autowired
+    private CustomerMapper customerMapper;
+
     @Override
     public void insert(Order order) {
+        if (order.getCustomerId() == null) {
+            throw new BaseException("客户ID不能为空");
+        }
+        if (customerMapper.selectById(order.getCustomerId()) == null) {
+            throw new BaseException("客户不存在");
+        }
         if (orderMapper.insert(order) <= 0) {
             throw new BaseException("插入订单失败");
         }

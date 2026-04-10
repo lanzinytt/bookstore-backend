@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import com.lanzinytt.entity.OrderDetail;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.OrderDetailMapper;
+import com.lanzinytt.mapper.OrderMapper;
+import com.lanzinytt.mapper.BookMapper;
 import com.lanzinytt.service.OrderDetailService;
 
 @Service
@@ -14,8 +16,26 @@ public class OrderDetailServiceImpl implements OrderDetailService {
     @Autowired
     private OrderDetailMapper orderDetailMapper;
 
+    @Autowired
+    private OrderMapper orderMapper;
+
+    @Autowired
+    private BookMapper bookMapper;
+
     @Override
     public void insert(OrderDetail orderDetail) {
+        if (orderDetail.getOrderId() == null) {
+            throw new BaseException("订单ID不能为空");
+        }
+        if (orderDetail.getBookId() == null) {
+            throw new BaseException("图书ID不能为空");
+        }
+        if (orderMapper.selectById(orderDetail.getOrderId()) == null) {
+            throw new BaseException("订单不存在");
+        }
+        if (bookMapper.selectById(orderDetail.getBookId()) == null) {
+            throw new BaseException("图书不存在");
+        }
         if (orderDetailMapper.insert(orderDetail) <= 0) {
             throw new BaseException("插入订单详情失败");
         }
