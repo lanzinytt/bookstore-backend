@@ -1,0 +1,36 @@
+bookstore:
+    jwt:
+        sign-secret-key: lanzinytt-sign-secret-key-1111111111111111111111
+        sign-ttl: 7200000
+        sign-token-name: token
+        sign-check-enabled: false
+
+spring:
+    application:
+        name: bookstore-user-service
+    datasource:
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        # 应用在宿主机运行时使用 localhost；若应用也在同一 docker-compose 网络中运行，改为 mysql
+        url: jdbc:mysql://localhost:3306/bookstore_user?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+        username: bookstore_user
+        password: bookstore_pass
+    cloud:
+        nacos:
+            discovery:
+                server-addr: localhost:8848
+                namespace: bookstore
+
+server:
+    port: 8001
+
+mybatis-plus:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.lanzinytt.entity
+    configuration:
+        map-underscore-to-camel-case: true
+
+springdoc:
+    api-docs:
+        path: /v3/api-docs
+    swagger-ui:
+        path: /swagger-ui.html

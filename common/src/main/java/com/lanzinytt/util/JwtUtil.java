@@ -1,12 +1,11 @@
 package com.lanzinytt.util;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
+import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.util.Date;
 import java.util.Map;
 
@@ -27,16 +26,15 @@ public class JwtUtil {
 
         // 设置jwt的body
         byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
-        Key key = Keys.hmacShaKeyFor(keyBytes);
-        JwtBuilder builder = Jwts.builder()
+        SecretKey key = Keys.hmacShaKeyFor(keyBytes);
+        return Jwts.builder()
             // 如果有私有声明，一定要先设置这个自己创建的私有的声明，这个是给builder的claim赋值，一旦写在标准的声明赋值之后，就是覆盖了那些标准的声明的
-            .setClaims(claims)
+            .claims(claims)
             // 设置签名使用的秘钥（使用 Key 避免已弃用的重载）
             .signWith(key)
             // 设置过期时间
-            .setExpiration(exp);
-
-        return builder.compact();
+            .expiration(exp)
+            .compact();
     }
 
     /**
@@ -49,13 +47,13 @@ public class JwtUtil {
     public static Claims parseJWT(String secretKey, String token) {
         // 得到DefaultJwtParser
         byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
-        Key key = Keys.hmacShaKeyFor(keyBytes);
-        Claims claims = Jwts.parserBuilder()
+        SecretKey key = Keys.hmacShaKeyFor(keyBytes);
+        Claims claims = Jwts.parser()
             // 设置签名的秘钥
-            .setSigningKey(key)
+            .verifyWith(key)
             .build()
             // 设置需要解析的jwt
-            .parseClaimsJws(token).getBody();
+            .parseSignedClaims(token).getPayload();
         return claims;
     }
 
