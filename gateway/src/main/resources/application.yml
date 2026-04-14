@@ -3,9 +3,21 @@ spring:
         name: bookstore-gateway
     main:
         web-application-type: reactive
+    jackson:
+        default-property-inclusion: NON_NULL
+        serialization:
+            write-dates-as-timestamps: false
+            indent-output: true
+        time-zone: Asia/Shanghai
+        locale: zh_CN
 
 server:
     port: 8000
+    servlet:
+        encoding:
+            charset: UTF-8
+            enabled: true
+            force: true
 
 management:
     endpoints:
@@ -19,5 +31,5 @@ management:
 logging:
     level:
         root: INFO
-        com.lanzinytt: INFO
+        com.lanzinytt: DEBUG
         org.springframework.cloud.gateway: DEBUG

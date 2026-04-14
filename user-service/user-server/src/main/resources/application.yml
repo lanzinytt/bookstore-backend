@@ -13,6 +13,13 @@ spring:
         url: jdbc:mysql://mysql:3306/bookstore_user?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
         username: bookstore_user
         password: bookstore_pass
+    jackson:
+        default-property-inclusion: NON_NULL
+        serialization:
+            write-dates-as-timestamps: false
+            indent-output: true
+        time-zone: Asia/Shanghai
+        locale: zh_CN
     cloud:
         nacos:
             discovery:
@@ -24,6 +31,11 @@ spring:
 
 server:
     port: 8001
+    servlet:
+        encoding:
+            charset: UTF-8
+            enabled: true
+            force: true
 
 mybatis-plus:
     mapper-locations: classpath:mapper/*.xml

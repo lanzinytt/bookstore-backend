@@ -10,16 +10,16 @@ spring:
                   predicates:
                       - Path=/api/product/**
                   filters:
-                      - StripPrefix=1
+                      - StripPrefix=2
                 - id: user-route
                   uri: http://localhost:8001
                   predicates:
                       - Path=/api/user/**
                   filters:
-                      - StripPrefix=1
+                      - StripPrefix=2
                 - id: order-route
                   uri: http://localhost:8003
                   predicates:
                       - Path=/api/order/**
                   filters:
-                      - StripPrefix=1
+                      - StripPrefix=2

@@ -1,3 +1,7 @@
+-- 设置全局字符集
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
+
 -- 微服务分库初始化脚本
 -- 库划分：bookstore_product | bookstore_user | bookstore_order
 
@@ -6,6 +10,8 @@
 -- ============================================================================
 CREATE DATABASE IF NOT EXISTS bookstore_product CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bookstore_product;
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
 
 -- 创建分类表
 CREATE TABLE IF NOT EXISTS category (
@@ -72,6 +78,8 @@ INSERT INTO book (title, author, category_id, publisher_id, price, stock, descri
 -- ============================================================================
 CREATE DATABASE IF NOT EXISTS bookstore_user CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bookstore_user;
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
 
 -- 创建账户表（管理员和用户账户）
 CREATE TABLE IF NOT EXISTS account (
@@ -134,6 +142,8 @@ INSERT INTO sharecode (code, expires_at, status) VALUES
 -- ============================================================================
 CREATE DATABASE IF NOT EXISTS bookstore_order CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bookstore_order;
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
 
 -- 创建订单表
 CREATE TABLE IF NOT EXISTS `order` (
