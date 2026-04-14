@@ -28,4 +28,23 @@
 			<version>2.1.0</version>
 		</dependency>
 	</dependencies>
+
+	<build>
+		<plugins>
+			<!-- 禁用 Spring Boot 的 repackage 插件，因为 product-pojo 是库模块，不是可执行应用 -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>repackage</id>
+						<configuration>
+							<skip>true</skip>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+
 </project>

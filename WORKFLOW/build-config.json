@@ -1,0 +1,13 @@
+{
+  "registry": {
+    "organization": "lanzinytt",
+    "name": "bookstore"
+  },
+  "version": "0.0.1-SNAPSHOT",
+  "services": [
+    {"name": "order-service", "folder": "order-service", "port": 8083},
+    {"name": "gateway", "folder": "gateway", "port": 8080},
+    {"name": "user-service", "folder": "user-service", "port": 8081},
+    {"name": "product-service", "folder": "product-service", "port": 8082}
+  ]
+}

@@ -18,6 +18,9 @@ spring:
             discovery:
                 server-addr: localhost:8848
                 namespace: bookstore
+        service-registry:
+            auto-registration:
+                enabled: false
 
 server:
     port: 8002
