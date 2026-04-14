@@ -1,0 +1,14 @@
+server:
+  port: 8002
+
+spring:
+  application:
+    name: bookstore-product-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/bookstore_product?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root123456
+  cloud:
+    nacos:
+      discovery:
+        enabled: false

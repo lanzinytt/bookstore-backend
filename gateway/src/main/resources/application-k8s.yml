@@ -1,0 +1,31 @@
+spring:
+    cloud:
+        nacos:
+            discovery:
+                server-addr: nacos:8848
+                namespace: bookstore
+                register-enabled: false
+        gateway:
+            routes:
+                - id: product-route
+                  uri: http://product-service.bookstore.svc.cluster.local:8082
+                  predicates:
+                      - Path=/api/product/**
+                  filters:
+                      - StripPrefix=1
+                - id: user-route
+                  uri: http://user-service.bookstore.svc.cluster.local:8081
+                  predicates:
+                      - Path=/api/user/**
+                  filters:
+                      - StripPrefix=1
+                - id: order-route
+                  uri: http://order-service.bookstore.svc.cluster.local:8083
+                  predicates:
+                      - Path=/api/order/**
+                  filters:
+                      - StripPrefix=1
+
+logging:
+    level:
+        org.springframework.cloud.gateway: DEBUG

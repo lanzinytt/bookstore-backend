@@ -1,0 +1,25 @@
+spring:
+    cloud:
+        nacos:
+            discovery:
+                enabled: false
+        gateway:
+            routes:
+                - id: product-route
+                  uri: http://localhost:8002
+                  predicates:
+                      - Path=/api/product/**
+                  filters:
+                      - StripPrefix=1
+                - id: user-route
+                  uri: http://localhost:8001
+                  predicates:
+                      - Path=/api/user/**
+                  filters:
+                      - StripPrefix=1
+                - id: order-route
+                  uri: http://localhost:8003
+                  predicates:
+                      - Path=/api/order/**
+                  filters:
+                      - StripPrefix=1

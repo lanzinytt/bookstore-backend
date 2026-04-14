@@ -38,6 +38,28 @@ if (-not $DockerToken) {
 # Login
 $DockerToken | docker login -u $DockerUser --password-stdin
 
+# Verify k8s.yml exists for all services (ensure k8s config is properly configured)
+Write-Host "Verifying k8s configurations..." -ForegroundColor Cyan
+$services = @("gateway", "product-service\product-server", "user-service\user-server", "order-service\order-server")
+foreach ($svc in $services) {
+    $k8sYmlPath = "$ScriptDir\..\$svc\src\main\resources\application-k8s.yml"
+    if (-not (Test-Path $k8sYmlPath)) {
+        Write-Error "Missing k8s config: $k8sYmlPath"
+        exit 1
+    }
+    Write-Host "✓ Found: $svc/application-k8s.yml" -ForegroundColor Green
+}
+
+# Clean and compile (this packages all profiles including k8s.yml)
+Write-Host "Building project with Maven (ensures k8s configs are in JAR)..." -ForegroundColor Cyan
+cd "$ScriptDir\.."
+mvn clean package -DskipTests -q
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Maven build failed"
+    exit 1
+}
+Write-Host "✓ Maven build complete" -ForegroundColor Green
+
 # Build and push
 foreach ($service in $config.services) {
     if ($service.enabled -eq $false) { continue }
@@ -46,7 +68,7 @@ foreach ($service in $config.services) {
     $folder = $service.folder
     $repoName = $config.registry.name
     
-    Write-Host "Building $name..." -ForegroundColor Green
+    Write-Host "Building Docker image for $name (using k8s profile)..." -ForegroundColor Green
     
     docker build `
         --build-arg SERVICE=$folder `
@@ -69,4 +91,9 @@ foreach ($service in $config.services) {
 }
 
 docker logout
-Write-Host "Done!" -ForegroundColor Green
+Write-Host "✓ All images built and pushed successfully!" -ForegroundColor Green
+Write-Host "" -ForegroundColor Green
+Write-Host "Configuration Summary:" -ForegroundColor Cyan
+Write-Host "  Local Development: uses application-local.yml (run with: --spring.profiles.active=local)" -ForegroundColor Yellow
+Write-Host "  Kubernetes Deploy: uses application-k8s.yml (configured in deployment.yml via SPRING_PROFILES_ACTIVE=k8s)" -ForegroundColor Yellow
+Write-Host "" -ForegroundColor Green

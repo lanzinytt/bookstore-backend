@@ -1,38 +1,3 @@
-# ==========================================
-# 健康检查时间超参数配置
-# ==========================================
-# 说明：K8s probes 不支持变量，需要手动调整下面的参数后，运行：
-#   sed -i 's/STARTUP_DELAY_SEC/YOUR_VALUE/g' deployment.yaml
-#
-# 当前推荐参数设置：
-#───────────────────────────────────────────
-# 参数名               | 当前值 | 含义
-#───────────────────────────────────────────
-# GATEWAY_STARTUP      |  60   | Gateway 启动延迟 (秒)
-# GATEWAY_READINESS    |  180   | Gateway 健康检查启动延迟 (秒)
-# GATEWAY_PERIOD       |  10   | Gateway 定期检查间隔 (秒)
-# GATEWAY_FAILURE      |   3   | Gateway 失败重试次数
-#
-# SERVICE_STARTUP      |  60   | 微服务启动延迟 (秒)
-# SERVICE_READINESS    |  180   | 微服务健康检查启动延迟 (秒)
-# SERVICE_PERIOD       |  10   | 微服务定期检查间隔 (秒)
-# SERVICE_FAILURE      |   3   | 微服务失败重试次数
-#
-# NACOS_LIVENESS       |  180   | Nacos 存活探针延迟 (秒)
-# NACOS_READINESS      |  15   | Nacos 就绪探针启动延迟 (秒)
-# NACOS_PERIOD         |  10   | Nacos 定期检查间隔 (秒)
-# NACOS_FAILURE        |   3   | Nacos 失败重试次数
-#
-# MYSQL_STARTUP        |  30   | MySQL 启动延迟 (秒)
-# MYSQL_READINESS      |  180   | MySQL 就绪探针启动延迟 (秒)
-# MYSQL_PERIOD         |  10   | MySQL 定期检查间隔 (秒)
-# MYSQL_FAILURE        |   3   | MySQL 失败重试次数
-#───────────────────────────────────────────
-# 调整建议：
-# - 如果应用频繁重启：增加 *_STARTUP 和 *_READINESS 值
-# - 如果检查太频繁：增加 *_PERIOD 值
-# - 如果容易误判失败：增加 *_FAILURE 值
-
 ---
 apiVersion: v1
 kind: Namespace
@@ -51,12 +16,6 @@ data:
   SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR: "nacos:8848"
   SPRING_CLOUD_NACOS_USERNAME: "nacos"
   SPRING_CLOUD_NACOS_PASSWORD: "nacos"
-  SPRING_DATASOURCE_DRIVER_CLASS_NAME: "com.mysql.cj.jdbc.Driver"
-  SPRING_DATASOURCE_USERNAME: "bookstore_user"
-  SPRING_DATASOURCE_PASSWORD: "bookstore_pass"
-  SPRING_DATASOURCE_URL_USER: "jdbc:mysql://mysql:3306/bookstore_user?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
-  SPRING_DATASOURCE_URL_PRODUCT: "jdbc:mysql://mysql:3306/bookstore_product?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
-  SPRING_DATASOURCE_URL_ORDER: "jdbc:mysql://mysql:3306/bookstore_order?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
 ---
 apiVersion: v1
 kind: Secret
@@ -64,9 +23,12 @@ metadata:
   name: db-secret
   namespace: bookstore
 type: Opaque
-data:
-  DB_USERNAME: Ym9va3N0b3JlX3VzZXI=
-  DB_PASSWORD: Ym9va3N0b3JlX3Bhc3M=
+stringData:
+  SPRING_DATASOURCE_USERNAME: "bookstore_user"
+  SPRING_DATASOURCE_PASSWORD: "bookstore_pass"
+  MYSQL_ROOT_PASSWORD: "root123456"
+  MYSQL_USER: "bookstore_user"
+  MYSQL_PASSWORD: "bookstore_pass"
 ---
 apiVersion: v1
 kind: Service
@@ -74,7 +36,7 @@ metadata:
   name: gateway
   namespace: bookstore
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 80
       targetPort: 8000
@@ -96,46 +58,39 @@ spec:
       labels:
         app: gateway
     spec:
-      imagePullSecrets:
-      - name: dockerhub-secret
       containers:
       - name: gateway
         image: lanzinytt/bookstore:gateway-0.0.1-SNAPSHOT
         ports:
         - containerPort: 8000
         env:
-        - name: SPRING_CLOUD_SERVICE_REGISTRY_AUTO_REGISTRATION_ENABLED
-          value: "false"
-        - name: SPRING_CLOUD_NACOS_DISCOVERY_REGISTER_ENABLED
-          value: "false"
-        - name: SPRING_CLOUD_NACOS_DISCOVERY_FAILURE_TOLERANCE_ENABLED
-          value: "true"
-        envFrom:
-        - configMapRef:
-            name: app-config
-        - secretRef:
-            name: db-secret
+        - name: JAVA_OPTS
+          value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
+        - name: SPRING_PROFILES_ACTIVE
+          value: "k8s"
         resources:
           requests: {memory: "256Mi", cpu: "250m"}
           limits: {memory: "512Mi", cpu: "500m"}
         startupProbe:
           tcpSocket:
             port: 8000
-          failureThreshold: 30
-          periodSeconds: 20
-        livenessProbe:
-          tcpSocket:
-            port: 8000
-          initialDelaySeconds: 20
-          periodSeconds: 20
-          timeoutSeconds: 5
-          failureThreshold: 3
+          initialDelaySeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 60
+          periodSeconds: 10
         readinessProbe:
           tcpSocket:
             port: 8000
-          initialDelaySeconds: 10
+          initialDelaySeconds: 15
           periodSeconds: 10
           timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 3
 ---
 apiVersion: v1
@@ -166,16 +121,31 @@ spec:
       labels:
         app: user-service
     spec:
-      imagePullSecrets:
-      - name: dockerhub-secret
+      initContainers:
+      - name: wait-for-mysql
+        image: busybox:1.35
+        command:
+          - sh
+          - -c
+          - until nc -z mysql 3306; do echo "Waiting for MySQL..."; sleep 3; done
+      - name: wait-for-nacos
+        image: busybox:1.35
+        command:
+          - sh
+          - -c
+          - until nc -z nacos 8848; do echo "Waiting for Nacos..."; sleep 3; done
       containers:
       - name: user-service
         image: lanzinytt/bookstore:user-service-0.0.1-SNAPSHOT
         ports:
         - containerPort: 8001
         env:
+        - name: JAVA_OPTS
+          value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
         - name: SPRING_APPLICATION_NAME
           value: bookstore-user-service
+        - name: SPRING_CLOUD_SERVICE_REGISTRY_AUTO_REGISTRATION_ENABLED
+          value: "true"
         - name: SPRING_DATASOURCE_URL
           value: "jdbc:mysql://mysql:3306/bookstore_user?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
         envFrom:
@@ -187,25 +157,25 @@ spec:
           requests: {memory: "256Mi", cpu: "250m"}
           limits: {memory: "512Mi", cpu: "500m"}
         startupProbe:
-          httpGet:
-            path: /actuator/health
-            port: 8001
-          failureThreshold: 30
-          periodSeconds: 20
-        livenessProbe:
-          httpGet:
-            path: /actuator/health
-            port: 8001
-          initialDelaySeconds: 20
-          periodSeconds: 20
-          timeoutSeconds: 5
-          failureThreshold: 3
-        readinessProbe:
           tcpSocket:
             port: 8001
           initialDelaySeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 60
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 8001
+          initialDelaySeconds: 20
           periodSeconds: 10
           timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 8001
+          initialDelaySeconds: 40
+          periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 3
 ---
 apiVersion: v1
@@ -236,16 +206,31 @@ spec:
       labels:
         app: product-service
     spec:
-      imagePullSecrets:
-      - name: dockerhub-secret
+      initContainers:
+      - name: wait-for-mysql
+        image: busybox:1.35
+        command:
+          - sh
+          - -c
+          - until nc -z mysql 3306; do echo "Waiting for MySQL..."; sleep 3; done
+      - name: wait-for-nacos
+        image: busybox:1.35
+        command:
+          - sh
+          - -c
+          - until nc -z nacos 8848; do echo "Waiting for Nacos..."; sleep 3; done
       containers:
       - name: product-service
         image: lanzinytt/bookstore:product-service-0.0.1-SNAPSHOT
         ports:
         - containerPort: 8002
         env:
+        - name: JAVA_OPTS
+          value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
         - name: SPRING_APPLICATION_NAME
           value: bookstore-product-service
+        - name: SPRING_CLOUD_SERVICE_REGISTRY_AUTO_REGISTRATION_ENABLED
+          value: "true"
         - name: SPRING_DATASOURCE_URL
           value: "jdbc:mysql://mysql:3306/bookstore_product?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
         envFrom:
@@ -257,25 +242,25 @@ spec:
           requests: {memory: "256Mi", cpu: "250m"}
           limits: {memory: "512Mi", cpu: "500m"}
         startupProbe:
-          httpGet:
-            path: /actuator/health
-            port: 8002
-          failureThreshold: 30
-          periodSeconds: 20
-        livenessProbe:
-          httpGet:
-            path: /actuator/health
-            port: 8002
-          initialDelaySeconds: 20
-          periodSeconds: 20
-          timeoutSeconds: 5
-          failureThreshold: 3
-        readinessProbe:
           tcpSocket:
             port: 8002
           initialDelaySeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 60
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 8002
+          initialDelaySeconds: 20
           periodSeconds: 10
           timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 8002
+          initialDelaySeconds: 40
+          periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 3
 ---
 apiVersion: v1
@@ -306,16 +291,31 @@ spec:
       labels:
         app: order-service
     spec:
-      imagePullSecrets:
-      - name: dockerhub-secret
+      initContainers:
+      - name: wait-for-mysql
+        image: busybox:1.35
+        command:
+          - sh
+          - -c
+          - until nc -z mysql 3306; do echo "Waiting for MySQL..."; sleep 3; done
+      - name: wait-for-nacos
+        image: busybox:1.35
+        command:
+          - sh
+          - -c
+          - until nc -z nacos 8848; do echo "Waiting for Nacos..."; sleep 3; done
       containers:
       - name: order-service
         image: lanzinytt/bookstore:order-service-0.0.1-SNAPSHOT
         ports:
         - containerPort: 8003
         env:
+        - name: JAVA_OPTS
+          value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
         - name: SPRING_APPLICATION_NAME
           value: bookstore-order-service
+        - name: SPRING_CLOUD_SERVICE_REGISTRY_AUTO_REGISTRATION_ENABLED
+          value: "true"
         - name: SPRING_DATASOURCE_URL
           value: "jdbc:mysql://mysql:3306/bookstore_order?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
         envFrom:
@@ -327,25 +327,25 @@ spec:
           requests: {memory: "256Mi", cpu: "250m"}
           limits: {memory: "512Mi", cpu: "500m"}
         startupProbe:
-          httpGet:
-            path: /actuator/health
-            port: 8003
-          failureThreshold: 30
-          periodSeconds: 20
-        livenessProbe:
-          httpGet:
-            path: /actuator/health
-            port: 8003
-          initialDelaySeconds: 20
-          periodSeconds: 20
-          timeoutSeconds: 5
-          failureThreshold: 3
-        readinessProbe:
           tcpSocket:
             port: 8003
           initialDelaySeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 60
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 8003
+          initialDelaySeconds: 20
           periodSeconds: 10
           timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 8003
+          initialDelaySeconds: 40
+          periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 3
 ---
 # Nacos Service for Service Discovery and Configuration
@@ -360,6 +360,9 @@ spec:
     - port: 8848
       targetPort: 8848
       name: "nacos-server"
+    - port: 9848
+      targetPort: 9848
+      name: "nacos-grpc"
   selector:
     app: nacos
 ---
@@ -405,151 +408,24 @@ spec:
         startupProbe:
           tcpSocket:
             port: 8848
-          failureThreshold: 30
-          periodSeconds: 10
-        livenessProbe:
-          tcpSocket:
-            port: 8848
-          initialDelaySeconds: 180
-          periodSeconds: 20
+          initialDelaySeconds: 10
           timeoutSeconds: 5
-          failureThreshold: 3
+          failureThreshold: 60
+          periodSeconds: 10
         readinessProbe:
           tcpSocket:
             port: 8848
-          initialDelaySeconds: 120
-          periodSeconds: 10
+          initialDelaySeconds: 60
+          periodSeconds: 5
           timeoutSeconds: 5
-          failureThreshold: 5
----
-# MySQL InitDB ConfigMap
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: mysql-initdb
-  namespace: bookstore
-data:
-  init-db.sql: |
-    CREATE DATABASE IF NOT EXISTS bookstore_user;
-    CREATE DATABASE IF NOT EXISTS bookstore_product;
-    CREATE DATABASE IF NOT EXISTS bookstore_order;
-    
-    -- 创建分类表 (bookstore_product)
-    USE bookstore_product;
-    CREATE TABLE IF NOT EXISTS category (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      name VARCHAR(100) NOT NULL UNIQUE,
-      description TEXT,
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建出版商表 (bookstore_product)
-    CREATE TABLE IF NOT EXISTS publisher (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      name VARCHAR(100) NOT NULL UNIQUE,
-      address VARCHAR(255),
-      phone VARCHAR(20),
-      email VARCHAR(100),
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建图书表 (bookstore_product)
-    CREATE TABLE IF NOT EXISTS book (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      title VARCHAR(255) NOT NULL,
-      author VARCHAR(128),
-      category_id INT,
-      publisher_id INT,
-      price DECIMAL(10, 2) NOT NULL,
-      stock INT DEFAULT 0,
-      description TEXT,
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_category (category_id),
-      INDEX idx_publisher (publisher_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建管理员账户表 (bookstore_user)
-    USE bookstore_user;
-    CREATE TABLE IF NOT EXISTS account (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      username VARCHAR(64) NOT NULL UNIQUE,
-      password VARCHAR(255) NOT NULL,
-      status INT DEFAULT 1,
-      role INT DEFAULT 0 COMMENT '0=普通用户,1=普通管理员,2=超级管理员',
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建账户邀请码表 (bookstore_user)
-    CREATE TABLE IF NOT EXISTS sharecode (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      code VARCHAR(255) NOT NULL,
-      expires_at DATETIME NOT NULL,
-      status INT DEFAULT 1,
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建客户表 (bookstore_user)
-    CREATE TABLE IF NOT EXISTS customer (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      account_id INT NOT NULL UNIQUE,
-      name VARCHAR(100),
-      phone VARCHAR(20),
-      address VARCHAR(255),
-      register_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_account (account_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建订单表 (bookstore_order)
-    USE bookstore_order;
-    CREATE TABLE IF NOT EXISTS `order` (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      customer_id INT NOT NULL,
-      order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      total_amount DECIMAL(12, 2),
-      status INT DEFAULT 0,
-      remarks TEXT,
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_customer (customer_id),
-      INDEX idx_order_date (order_date)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建订单详情表 (bookstore_order)
-    CREATE TABLE IF NOT EXISTS order_detail (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      order_id INT NOT NULL,
-      book_id INT NOT NULL,
-      quantity INT NOT NULL,
-      unit_price DECIMAL(10, 2) NOT NULL,
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_order (order_id),
-      INDEX idx_book (book_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    
-    -- 创建物流表 (bookstore_order)
-    CREATE TABLE IF NOT EXISTS shipment (
-      id INT PRIMARY KEY AUTO_INCREMENT,
-      order_id INT NOT NULL UNIQUE,
-      shipping_address VARCHAR(255),
-      ship_date TIMESTAMP,
-      estimated_delivery DATE,
-      actual_delivery DATE,
-      status INT DEFAULT 0,
-      tracking_number VARCHAR(100),
-      create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_order (order_id),
-      INDEX idx_status (status)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 8848
+          initialDelaySeconds: 90
+          periodSeconds: 20
+          timeoutSeconds: 5
+          failureThreshold: 3
 ---
 # MySQL Service
 apiVersion: v1
@@ -564,6 +440,18 @@ spec:
       targetPort: 3306
   selector:
     app: mysql
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: bookstore
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
 ---
 # MySQL Deployment
 apiVersion: apps/v1
@@ -588,11 +476,20 @@ spec:
         - containerPort: 3306
         env:
         - name: MYSQL_ROOT_PASSWORD
-          value: "root123456"
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: MYSQL_ROOT_PASSWORD
         - name: MYSQL_USER
-          value: "bookstore_user"
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: MYSQL_USER
         - name: MYSQL_PASSWORD
-          value: "bookstore_pass"
+          valueFrom:
+            secretKeyRef:
+              name: db-secret
+              key: MYSQL_PASSWORD
         resources:
           requests:
             memory: "256Mi"
@@ -605,7 +502,7 @@ spec:
             command:
             - /bin/sh
             - -c
-            - mysqladmin ping -h localhost -u root -proot123456
+            - mysqladmin ping -h localhost -u root -p${MYSQL_ROOT_PASSWORD}
           initialDelaySeconds: 60
           periodSeconds: 20
         readinessProbe:
@@ -613,7 +510,7 @@ spec:
             command:
             - /bin/sh
             - -c
-            - mysqladmin ping -h localhost -u root -proot123456
+            - mysqladmin ping -h localhost -u root -p${MYSQL_ROOT_PASSWORD}
           initialDelaySeconds: 40
           periodSeconds: 10
         volumeMounts:
@@ -623,7 +520,8 @@ spec:
           mountPath: /docker-entrypoint-initdb.d
       volumes:
       - name: mysql-storage
-        emptyDir: {}
+        persistentVolumeClaim:
+          claimName: mysql-pvc
       - name: initdb-script
         configMap:
           name: mysql-initdb

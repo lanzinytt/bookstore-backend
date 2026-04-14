@@ -3,31 +3,21 @@ spring:
         name: bookstore-gateway
     main:
         web-application-type: reactive
-    cloud:
-        nacos:
-            discovery:
-                server-addr: localhost:8848
-                namespace: bookstore
-        gateway:
-            routes:
-                - id: bookstore-user-service-route
-                  uri: lb://bookstore-user-service
-                  predicates:
-                      - Path=/api/user/**
-                  filters:
-                      - StripPrefix=1
-                - id: bookstore-product-service-route
-                  uri: lb://bookstore-product-service
-                  predicates:
-                      - Path=/api/product/**
-                  filters:
-                      - StripPrefix=1
-                - id: bookstore-order-service-route
-                  uri: lb://bookstore-order-service
-                  predicates:
-                      - Path=/api/order/**
-                  filters:
-                      - StripPrefix=1
 
 server:
     port: 8000
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: gateway,health,info
+    endpoint:
+        gateway:
+            enabled: true
+
+logging:
+    level:
+        root: INFO
+        com.lanzinytt: INFO
+        org.springframework.cloud.gateway: DEBUG
