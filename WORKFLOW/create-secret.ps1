@@ -24,21 +24,42 @@ Write-Host "Creating Secret for Docker Hub..." -ForegroundColor Green
 Write-Host "  Namespace: $Namespace" -ForegroundColor Cyan
 Write-Host "  Username: $username" -ForegroundColor Cyan
 
-# 创建 Secret
+# 以可重复方式创建/更新 Secret
 kubectl create secret docker-registry dockerhub-secret `
-  --docker-server=https://index.docker.io/v1/ `
-  --docker-username=$username `
-  --docker-password=$token `
-  --docker-email="$username@docker.com" `
-  -n $Namespace
+    --docker-server=https://index.docker.io/v1/ `
+    --docker-username=$username `
+    --docker-password=$token `
+    --docker-email="$username@docker.com" `
+    -n $Namespace `
+    --dry-run=client -o yaml | kubectl apply -f -
 
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "✓ Secret created successfully!" -ForegroundColor Green
-    Write-Host ""
-    Write-Host "Verify with:" -ForegroundColor Cyan
-    Write-Host "  kubectl get secrets -n $Namespace" -ForegroundColor Gray
-} else {
-    Write-Host "⚠ Secret already exists or creation failed" -ForegroundColor Yellow
-    Write-Host "  To recreate, delete first:" -ForegroundColor Gray
-    Write-Host "  kubectl delete secret dockerhub-secret -n $Namespace" -ForegroundColor Gray
+if ($LASTEXITCODE -ne 0) {
+        Write-Error "Failed to create or update dockerhub-secret"
+        exit 1
 }
+
+Write-Host "✓ Secret created/updated successfully!" -ForegroundColor Green
+
+# 将 imagePullSecrets 绑定到 default service account（兼容私有镜像拉取）
+$saYaml = @"
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+    name: default
+    namespace: $Namespace
+imagePullSecrets:
+    - name: dockerhub-secret
+"@
+
+$saYaml | kubectl apply -f -
+
+if ($LASTEXITCODE -ne 0) {
+        Write-Error "Failed to bind dockerhub-secret to default service account"
+        exit 1
+}
+
+Write-Host "✓ Bound dockerhub-secret to serviceaccount/default" -ForegroundColor Green
+Write-Host ""
+Write-Host "Verify with:" -ForegroundColor Cyan
+Write-Host "  kubectl get secrets -n $Namespace" -ForegroundColor Gray
+Write-Host "  kubectl get serviceaccount default -n $Namespace -o yaml" -ForegroundColor Gray

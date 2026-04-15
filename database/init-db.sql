@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS account (
   id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '账户ID',
   username VARCHAR(64) NOT NULL UNIQUE COMMENT '用户名',
   password VARCHAR(255) NOT NULL COMMENT '密码（加密存储）',
-  status INT DEFAULT 1 COMMENT '账户状态 0=禁用 1=活跃',
+  status BOOLEAN DEFAULT TRUE COMMENT '账户状态：true=活跃 false=禁用',
   role INT DEFAULT 0 COMMENT '角色 0=普通用户 1=普通管理员 2=超级管理员',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -187,24 +187,19 @@ INSERT INTO order_detail (order_id, book_id, quantity, unit_price) VALUES
 (3, 1, 2, 24.99),
 (3, 3, 2, 34.99),
 (3, 5, 1, 89.99);
-  -- FOREIGN KEY (book_id) REFERENCES book(book_id),
-  INDEX idx_order (order_id),
-  INDEX idx_book (book_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 创建物流表
 CREATE TABLE IF NOT EXISTS shipment (
-  id INT PRIMARY KEY AUTO_INCREMENT,
-  order_id INT NOT NULL UNIQUE,
-  shipping_address VARCHAR(255),
-  ship_date TIMESTAMP,
-  estimated_delivery DATE,
-  actual_delivery DATE,
-  status INT DEFAULT 0,
-  tracking_number VARCHAR(100),
-  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  -- FOREIGN KEY (order_id) REFERENCES `order`(order_id),
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '物流ID',
+  order_id BIGINT NOT NULL UNIQUE COMMENT '订单ID',
+  shipping_address VARCHAR(255) COMMENT '收货地址',
+  ship_date DATETIME COMMENT '发货时间',
+  estimated_delivery DATE COMMENT '预计送达日期',
+  actual_delivery DATE COMMENT '实际送达日期',
+  status INT DEFAULT 0 COMMENT '物流状态 0=待发货 1=运输中 2=已送达 3=异常',
+  tracking_number VARCHAR(100) COMMENT '物流单号',
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   INDEX idx_order (order_id),
   INDEX idx_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='物流信息表';

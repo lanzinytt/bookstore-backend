@@ -12,6 +12,7 @@
 	<name>gateway</name>
 	<description>Bookstore API Gateway</description>
 	<build>
+
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

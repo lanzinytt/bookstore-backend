@@ -60,6 +60,40 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "✓ Maven build complete" -ForegroundColor Green
 
+# Verify k8s.yml is packaged in JAR (critical check)
+Write-Host "Verifying k8s configs are packaged in JAR artifacts..." -ForegroundColor Cyan
+$jarMissing = $false
+foreach ($service in $config.services) {
+    if ($service.enabled -eq $false) { continue }
+    
+    $jarPaths = @()
+    if ($service.name -eq "gateway") {
+        $jarPaths = Get-Item "$ScriptDir\..\gateway\target\*.jar" -ErrorAction SilentlyContinue
+    } elseif ($service.name -eq "product-service") {
+        $jarPaths = Get-Item "$ScriptDir\..\product-service\product-server\target\*.jar" -ErrorAction SilentlyContinue
+    } elseif ($service.name -eq "user-service") {
+        $jarPaths = Get-Item "$ScriptDir\..\user-service\user-server\target\*.jar" -ErrorAction SilentlyContinue
+    } elseif ($service.name -eq "order-service") {
+        $jarPaths = Get-Item "$ScriptDir\..\order-service\order-server\target\*.jar" -ErrorAction SilentlyContinue
+    }
+    
+    if ($jarPaths) {
+        $jar = $jarPaths[0]
+        $result = jar tf $jar.FullName | Select-String "BOOT-INF/classes/application-k8s.yml" | Measure-Object
+        if ($result.Count -gt 0) {
+            Write-Host "✓ $($service.name): application-k8s.yml found in JAR" -ForegroundColor Green
+        } else {
+            Write-Error "✗ $($service.name): application-k8s.yml NOT found in JAR"
+            $jarMissing = $true
+        }
+    }
+}
+
+if ($jarMissing) {
+    Write-Error "JAR verification failed: k8s configs not packaged correctly"
+    exit 1
+}
+
 # Build and push
 foreach ($service in $config.services) {
     if ($service.enabled -eq $false) { continue }

@@ -1,10 +1,22 @@
 spring:
+    application:
+        name: bookstore-gateway
+    main:
+        web-application-type: reactive
+    jackson:
+        default-property-inclusion: NON_NULL
+        serialization:
+            write-dates-as-timestamps: false
+            indent-output: true
+        time-zone: Asia/Shanghai
+        locale: zh_CN
     cloud:
         nacos:
             discovery:
                 server-addr: nacos:8848
                 namespace: bookstore
                 register-enabled: false
+                enabled: false
         gateway:
             routes:
                 - id: product-route
@@ -12,19 +24,27 @@ spring:
                   predicates:
                       - Path=/api/product/**
                   filters:
-                      - StripPrefix=1
+                      - StripPrefix=2
                 - id: user-route
                   uri: http://user-service.bookstore.svc.cluster.local:8081
                   predicates:
                       - Path=/api/user/**
                   filters:
-                      - StripPrefix=1
+                      - StripPrefix=2
                 - id: order-route
                   uri: http://order-service.bookstore.svc.cluster.local:8083
                   predicates:
                       - Path=/api/order/**
                   filters:
-                      - StripPrefix=1
+                      - StripPrefix=2
+
+server:
+    port: 8000
+    servlet:
+        encoding:
+            charset: UTF-8
+            enabled: true
+            force: true
 
 logging:
     level:

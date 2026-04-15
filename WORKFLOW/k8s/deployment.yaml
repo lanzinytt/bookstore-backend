@@ -58,9 +58,12 @@ spec:
       labels:
         app: gateway
     spec:
+      imagePullSecrets:
+      - name: dockerhub-secret
       containers:
       - name: gateway
-        image: lanzinytt/bookstore:gateway-0.0.1-SNAPSHOT
+        image: lanzinytt/bookstore:gateway-latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 8000
         env:
@@ -68,6 +71,21 @@ spec:
           value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
         - name: SPRING_PROFILES_ACTIVE
           value: "k8s"
+        - name: SPRING_CLOUD_NACOS_DISCOVERY_ENABLED
+          value: "false"
+        - name: SPRING_CLOUD_NACOS_CONFIG_ENABLED
+          value: "false"
+        - name: SPRING_CLOUD_DISCOVERY_ENABLED
+          value: "false"
+        - name: SPRING_CLOUD_SERVICE_REGISTRY_AUTO_REGISTRATION_ENABLED
+          value: "false"
+        - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_CLOUD_GATEWAY
+          value: "DEBUG"
+        - name: LOGGING_LEVEL_ROOT
+          value: "INFO"
+        envFrom:
+        - configMapRef:
+            name: app-config
         resources:
           requests: {memory: "256Mi", cpu: "250m"}
           limits: {memory: "512Mi", cpu: "500m"}
@@ -81,7 +99,7 @@ spec:
         readinessProbe:
           tcpSocket:
             port: 8000
-          initialDelaySeconds: 15
+          initialDelaySeconds: 25
           periodSeconds: 10
           timeoutSeconds: 3
           failureThreshold: 3
@@ -121,6 +139,8 @@ spec:
       labels:
         app: user-service
     spec:
+      imagePullSecrets:
+      - name: dockerhub-secret
       initContainers:
       - name: wait-for-mysql
         image: busybox:1.35
@@ -136,7 +156,8 @@ spec:
           - until nc -z nacos 8848; do echo "Waiting for Nacos..."; sleep 3; done
       containers:
       - name: user-service
-        image: lanzinytt/bookstore:user-service-0.0.1-SNAPSHOT
+        image: lanzinytt/bookstore:user-service-latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 8001
         env:
@@ -206,6 +227,8 @@ spec:
       labels:
         app: product-service
     spec:
+      imagePullSecrets:
+      - name: dockerhub-secret
       initContainers:
       - name: wait-for-mysql
         image: busybox:1.35
@@ -221,7 +244,8 @@ spec:
           - until nc -z nacos 8848; do echo "Waiting for Nacos..."; sleep 3; done
       containers:
       - name: product-service
-        image: lanzinytt/bookstore:product-service-0.0.1-SNAPSHOT
+        image: lanzinytt/bookstore:product-service-latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 8002
         env:
@@ -291,6 +315,8 @@ spec:
       labels:
         app: order-service
     spec:
+      imagePullSecrets:
+      - name: dockerhub-secret
       initContainers:
       - name: wait-for-mysql
         image: busybox:1.35
@@ -306,7 +332,8 @@ spec:
           - until nc -z nacos 8848; do echo "Waiting for Nacos..."; sleep 3; done
       containers:
       - name: order-service
-        image: lanzinytt/bookstore:order-service-0.0.1-SNAPSHOT
+        image: lanzinytt/bookstore:order-service-latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 8003
         env:
@@ -400,15 +427,15 @@ spec:
           value: "1024m"
         resources:
           requests:
-            memory: "1.2Gi"
+            memory: "1228Mi"
             cpu: "500m"
           limits:
-            memory: "1.5Gi"
+            memory: "1536Mi"
             cpu: "1000m"
         startupProbe:
           tcpSocket:
             port: 8848
-          initialDelaySeconds: 10
+          initialDelaySeconds: 30
           timeoutSeconds: 5
           failureThreshold: 60
           periodSeconds: 10

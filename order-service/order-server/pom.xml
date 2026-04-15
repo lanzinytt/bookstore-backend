@@ -12,6 +12,7 @@
 	<name>order-server</name>
 	<description>Order Service Server Module</description>
 	<build>
+
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

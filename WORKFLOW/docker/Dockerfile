@@ -13,10 +13,11 @@ COPY . .
 RUN mkdir -p ~/.m2 && \
     printf '<?xml version="1.0" encoding="UTF-8" ?>\n<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 http://maven.apache.org/xsd/settings-1.0.0.xsd"><mirrors><mirror><id>alimaven</id><name>Aliyun Maven Mirror</name><url>https://maven.aliyun.com/repository/central</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>' > ~/.m2/settings.xml
 
-RUN if [ "${SERVICE}" = "gateway" ]; then mvn clean package -DskipTests -pl gateway -am; \
-    elif [ "${SERVICE}" = "user-service" ]; then mvn clean package -DskipTests -pl user-service/user-server -am; \
-    elif [ "${SERVICE}" = "product-service" ]; then mvn clean package -DskipTests -pl product-service/product-server -am; \
-    elif [ "${SERVICE}" = "order-service" ]; then mvn clean package -DskipTests -pl order-service/order-server -am; \
+RUN if [ "${SERVICE}" = "gateway" ]; then mvn clean package -DskipTests -pl gateway -am -Dmaven.test.skip=true; \
+        echo "▶ Verifying gateway JAR..." && unzip -l /build/gateway/target/*.jar | grep "application.*\.yml" || echo "⚠ No application*.yml in gateway JAR"; \
+    elif [ "${SERVICE}" = "user-service" ]; then mvn clean package -DskipTests -pl user-service/user-server -am -Dmaven.test.skip=true; \
+    elif [ "${SERVICE}" = "product-service" ]; then mvn clean package -DskipTests -pl product-service/product-server -am -Dmaven.test.skip=true; \
+    elif [ "${SERVICE}" = "order-service" ]; then mvn clean package -DskipTests -pl order-service/order-server -am -Dmaven.test.skip=true; \
     else echo "Unknown service: ${SERVICE}" && exit 1; fi
 
 # 将 JAR 复制到统一位置
@@ -29,6 +30,15 @@ RUN if [ "${SERVICE}" = "gateway" ]; then \
     elif [ "${SERVICE}" = "order-service" ]; then \
       cp /build/order-service/order-server/target/*.jar /app.jar; \
     else echo "Unknown service: ${SERVICE}" && exit 1; fi
+
+# 验证 application-k8s.yml 是否被打包到 JAR 中
+RUN echo "Verifying if application-*.yml files are packaged..." && \
+    if unzip -l /app/app.jar | grep -q "application.*\.yml"; then \
+        echo "✓ Config files found in JAR"; \
+        unzip -l /app/app.jar | grep "application.*\.yml"; \
+    else \
+        echo "⚠ Warning: No application*.yml found in JAR"; \
+    fi
 
 # Runtime stage
 FROM eclipse-temurin:${JAVA_VERSION}-jre-jammy

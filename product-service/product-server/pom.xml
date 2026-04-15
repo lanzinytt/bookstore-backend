@@ -12,6 +12,7 @@
 	<name>product-server</name>
 	<description>Product Service Server Module</description>
 	<build>
+
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
