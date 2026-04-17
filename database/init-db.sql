@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS book (
   price BIGINT NOT NULL COMMENT '价格（单位：分）',
   stock BIGINT DEFAULT 0 COMMENT '库存数量',
   description TEXT COMMENT '图书描述',
+  image_url VARCHAR(500) COMMENT '图书封面图片URL',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   INDEX idx_category (category_id),
@@ -66,12 +67,12 @@ INSERT INTO publisher (name, address, phone, email) VALUES
 ('中华书局', '北京市东城区', '010-11223344', 'info@zhonghua.com');
 
 -- 初始化图书数据
-INSERT INTO book (title, author, category_id, publisher_id, price, stock, description) VALUES 
-('活着', '余华', 1, 1, 2499, 50, '一个人一生的追求和放下的故事'),
-('Java核心技术', '史蒂夫·霍尔兹纳', 2, 2, 9999, 30, 'Java编程的经典教材'),
-('明朝那些事儿', '当年明月', 3, 3, 3499, 40, '深度解读明朝历史'),
-('时间简史', '史蒂芬·霍金', 4, 1, 4499, 25, '宇宙起源与黑洞探秘'),
-('Python高效编程', '韦斯利·钱', 2, 2, 8999, 35, 'Python编程最佳实践');
+INSERT INTO book (title, author, category_id, publisher_id, price, stock, description, image_url) VALUES 
+('活着', '余华', 1, 1, 2499, 50, '一个人一生的追求和放下的故事', 'https://cdn.example.com/books/huozhe.jpg'),
+('Java核心技术', '史蒂夫·霍尔兹纳', 2, 2, 9999, 30, 'Java编程的经典教材', 'https://cdn.example.com/books/java-core.jpg'),
+('明朝那些事儿', '当年明月', 3, 3, 3499, 40, '深度解读明朝历史', 'https://cdn.example.com/books/mingchao.jpg'),
+('时间简史', '史蒂芬·霍金', 4, 1, 4499, 25, '宇宙起源与黑洞探秘', 'https://cdn.example.com/books/time-brief.jpg'),
+('Python高效编程', '韦斯利·钱', 2, 2, 8999, 35, 'Python编程最佳实践', 'https://cdn.example.com/books/python-efficient.jpg');
 
 -- ============================================================================
 -- USER SERVICE 数据库
@@ -172,6 +173,19 @@ CREATE TABLE IF NOT EXISTS order_detail (
   INDEX idx_order (order_id),
   INDEX idx_book (book_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单详情表';
+
+-- 创建购物车表
+CREATE TABLE IF NOT EXISTS shopping_cart (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '购物车ID',
+  customer_id BIGINT NOT NULL COMMENT '客户ID',
+  book_id BIGINT NOT NULL COMMENT '图书ID',
+  quantity INT NOT NULL DEFAULT 1 COMMENT '数量',
+  last_sync_time DATETIME COMMENT '最后同步时间（用于调试）',
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  UNIQUE KEY uk_customer_book (customer_id, book_id),
+  INDEX idx_customer (customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='购物车表';
 
 -- 初始化订单数据
 INSERT INTO `order` (customer_id, order_date, total_amount, status, remarks) VALUES 

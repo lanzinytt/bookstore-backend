@@ -45,6 +45,9 @@ public class Book {
 
     @Schema(description = "描述")
     private String description;
+
+    @Schema(description = "图书封面图片URL")
+    private String imageUrl;
     
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

@@ -121,6 +121,7 @@ public class BookServiceImpl implements BookService{
                 .publisherId(book.getPublisherId())
                 .price(book.getPrice())
                 .stock(book.getStock())
+                .imageUrl(book.getImageUrl())
                 .build()).collect(Collectors.toList());
 
         long total = page.getTotal();
