@@ -20,7 +20,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
-@AdminOnly(RoleConstant.ADMIN)
 @RestController
 @RequestMapping("/publisher")
 @Slf4j
@@ -30,6 +29,7 @@ public class PublisherController {
     @Autowired
     private PublisherService publisherService;
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/insert")
     @Operation(summary = "插入出版商", description = "")
     public Result<Void> insert(@RequestBody Publisher publisher) {
@@ -45,6 +45,7 @@ public class PublisherController {
         return Result.success(publisherService.query(id));
     }
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/update")
     @Operation(summary = "更新出版商", description = "")
     public Result<Void> update(@RequestBody Publisher publisher) {
@@ -53,6 +54,7 @@ public class PublisherController {
         return Result.success();
     }
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/delete/{id}")
     @Operation(summary = "删除出版商", description = "")
     public Result<Void> delete(@PathVariable("id") Long id) {

@@ -16,6 +16,7 @@ import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.context.BaseContext;
 import com.lanzinytt.dto.ShareCodeDTO;
 import com.lanzinytt.dto.UserDTO;
+import com.lanzinytt.dto.CustomerRegisterDTO;
 import com.lanzinytt.entity.Account;
 import com.lanzinytt.entity.ShareCode;
 import com.lanzinytt.properties.JwtProperties;
@@ -76,15 +77,31 @@ public class AccountController {
     }
 
     /**
-     * 账户凭邀请注册
+     * 管理员账户凭邀请注册
      * @param userDTO
      * @return
      */
-    @PostMapping("/register")
+    @PostMapping("/adminRegister")
     @Operation(summary = "账户注册", description = "根据邀请码注册新账户")
-    public Result<AccountVO> register(@RequestBody UserDTO userDTO){
+    public Result<AccountVO> amdinRegister(@RequestBody UserDTO userDTO){
         log.info("账户根据邀请码注册:{}",userDTO);
         Account account=accountService.register(userDTO);
+        AccountVO accountVO=AccountVO.builder().id(account.getId()).username(account.getUsername())
+                .role(account.getRole()).token(getToken(account)).build();
+        return Result.success(accountVO);
+    }
+
+    /**
+     * 用户凭客户信息注册
+     * @param customerRegisterDTO
+     * @return
+     */
+    @PostMapping("/userRegister")
+    @Operation(summary = "用户注册", description = "用户凭客户信息注册新账户")
+    @SuppressWarnings("null")
+    public Result<AccountVO> userRegister(@RequestBody CustomerRegisterDTO customerRegisterDTO){
+        log.info("用户注册:{}",customerRegisterDTO);
+        Account account=accountService.registerCustomer(customerRegisterDTO);
         AccountVO accountVO=AccountVO.builder().id(account.getId()).username(account.getUsername())
                 .role(account.getRole()).token(getToken(account)).build();
         return Result.success(accountVO);

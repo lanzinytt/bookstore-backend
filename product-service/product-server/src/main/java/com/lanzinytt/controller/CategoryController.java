@@ -21,7 +21,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
-@AdminOnly(RoleConstant.ADMIN)
 @RestController
 @RequestMapping("/category")
 @Slf4j
@@ -31,6 +30,7 @@ public class CategoryController {
     @Autowired
     private CategoryService categoryService;
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/insert")
     @Operation(summary = "插入分类", description = "")
     public Result<Void> insert(@RequestBody Category category) {
@@ -46,6 +46,7 @@ public class CategoryController {
         return Result.success(categoryService.query(id));
     }
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/update")
     @Operation(summary = "更新分类", description = "")
     public Result<Void> update(@RequestBody Category category) {
@@ -54,6 +55,7 @@ public class CategoryController {
         return Result.success();
     }
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/delete/{id}")
     @Operation(summary = "删除分类", description = "")
     public Result<Void> delete(@PathVariable("id") Long id) {

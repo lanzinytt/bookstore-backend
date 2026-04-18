@@ -19,6 +19,12 @@ spring:
                 enabled: false
         gateway:
             routes:
+                - id: account-auth-route
+                  uri: http://user-service.bookstore.svc.cluster.local:8081
+                  predicates:
+                      - Path=/api/account/auth/**,/api/account/userRegister,/api/account/adminRegister
+                  filters:
+                      - StripPrefix=2
                 - id: product-route
                   uri: http://product-service.bookstore.svc.cluster.local:8082
                   predicates:
@@ -37,6 +43,19 @@ spring:
                       - Path=/api/order/**
                   filters:
                       - StripPrefix=2
+                - id: swagger-ui-route
+                  uri: http://user-service.bookstore.svc.cluster.local:8081
+                  predicates:
+                      - Path=/swagger-ui.html,/v3/api-docs/**
+                  filters:
+                      - StripPrefix=0
+
+bookstore:
+    jwt:
+        sign-secret-key: lanzinytt-sign-secret-key-1111111111111111111111
+        sign-ttl: 7200000
+        sign-token-name: token
+        sign-check-enabled: false
 
 server:
     port: 8000

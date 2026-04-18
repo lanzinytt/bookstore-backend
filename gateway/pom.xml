@@ -29,6 +29,12 @@
 		</plugins>
 	</build>
 	<dependencies>
+		<!-- Common Module -->
+		<dependency>
+			<groupId>com.lanzinytt</groupId>
+			<artifactId>common</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
 		<!-- Explicitly exclude spring-boot-starter-web from parent -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

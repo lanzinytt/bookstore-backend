@@ -13,7 +13,9 @@ import com.lanzinytt.constant.MessageConstant;
 import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.constant.StatusConstant;
 import com.lanzinytt.dto.UserDTO;
+import com.lanzinytt.dto.CustomerRegisterDTO;
 import com.lanzinytt.entity.Account;
+import com.lanzinytt.entity.Customer;
 import com.lanzinytt.entity.ShareCode;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.AccountMapper;
@@ -41,6 +43,7 @@ public class AccountServiceImpl implements AccountService{
      * 根据账密登录
      */
     @Override
+    @SuppressWarnings("null")
     public Account login(UserDTO loginDTO) {
         String username=loginDTO.getUsername();
         String password=loginDTO.getPassword();
@@ -63,6 +66,7 @@ public class AccountServiceImpl implements AccountService{
      * 根据邀请码注册
      */
     @Override
+    @SuppressWarnings("null")
     public Account register(UserDTO userDTO) {
         String code = userDTO.getCode();
         ShareCode shareCode = shareCodeMapper.selectOne(new LambdaQueryWrapper<ShareCode>()
@@ -145,6 +149,42 @@ public class AccountServiceImpl implements AccountService{
         if (accountMapper.deleteById(id) <= 0) {
             throw new BaseException("删除账户失败");
         }
+    }
+
+    /**
+     * 用户凭客户信息注册
+     */
+    @Override
+    @SuppressWarnings("null")
+    public Account registerCustomer(CustomerRegisterDTO customerRegisterDTO) {
+        String username = customerRegisterDTO.getUsername();
+        
+        // 检查邮箱（username）是否已存在
+        Account existed = accountMapper.getByUsername(username);
+        if(existed != null){
+            throw new BaseException("邮箱已经注册");
+        }
+
+        // 创建Account对象，设置为普通用户角色
+        Account account = Account.builder()
+                .username(username)
+                .password(DigestUtils.md5DigestAsHex(customerRegisterDTO.getPassword().getBytes()))
+                .status(StatusConstant.ENABLE)
+                .role(RoleConstant.USER)
+                .build();
+        accountMapper.insert(account);
+
+        // 创建Customer对象，关联到新创建的Account
+        Customer customer = Customer.builder()
+                .accountId(account.getId())
+                .name(customerRegisterDTO.getName())
+                .phone(customerRegisterDTO.getPhone())
+                .address(customerRegisterDTO.getAddress())
+                .registerTime(LocalDateTime.now())
+                .build();
+        customerMapper.insert(customer);
+
+        return account;
     }
 
     @Override

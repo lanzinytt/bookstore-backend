@@ -1,8 +1,6 @@
 package com.lanzinytt.service.Impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -85,7 +83,6 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
     @Override
     public void removeFromCart(Long id) {
-        ShoppingCart shoppingCart = getById(id);
         if (shoppingCartMapper.deleteById(id) <= 0) {
             throw new BaseException("删除购物车项失败");
         }

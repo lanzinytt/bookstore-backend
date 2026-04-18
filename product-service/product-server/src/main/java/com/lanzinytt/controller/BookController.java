@@ -21,7 +21,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 
-@AdminOnly(RoleConstant.ADMIN)
+
 @RestController
 @RequestMapping("/book")
 @Slf4j
@@ -66,6 +66,7 @@ public class BookController {
      * @param bookDTO
      * @return
      */
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/insert")
     @Operation(summary = "插入图书",description = "")
     public Result<Void> insert(@RequestBody BookDTO bookDTO){
@@ -77,6 +78,7 @@ public class BookController {
     /**
      * 修改图书
      */
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/update")
     @Operation(summary = "更新图书",description = "")
     public Result<Void> update(@RequestBody BookDTO bookDTO){
@@ -88,6 +90,7 @@ public class BookController {
     /**
      * 删除图书
      */
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/delete/{id}")
     @Operation(summary = "删除图书",description = "")
     public Result<Void> delete(@PathVariable("id") Long id){

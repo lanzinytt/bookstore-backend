@@ -5,6 +5,12 @@ spring:
                 enabled: false
         gateway:
             routes:
+                - id: account-auth-route
+                  uri: http://localhost:8001
+                  predicates:
+                      - Path=/api/account/auth/**,/api/account/userRegister,/api/account/adminRegister
+                  filters:
+                      - StripPrefix=2
                 - id: product-route
                   uri: http://localhost:8002
                   predicates:
@@ -23,3 +29,9 @@ spring:
                       - Path=/api/order/**
                   filters:
                       - StripPrefix=2
+                - id: swagger-ui-route
+                  uri: http://localhost:8001
+                  predicates:
+                      - Path=/swagger-ui.html,/v3/api-docs/**
+                  filters:
+                      - StripPrefix=0

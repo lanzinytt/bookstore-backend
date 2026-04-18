@@ -45,9 +45,10 @@ public class BookServiceImpl implements BookService{
      * 插入图书
      */
     @Override
+    @SuppressWarnings("null")
     public void insert(BookDTO bookDTO) {
         Book book=new Book();
-        BeanUtils.copyProperties(bookDTO, book);
+        BeanUtils.copyProperties( bookDTO, book);
         if(bookMapper.insert(book) <= 0){
             throw new BaseException("插入图书失败");
         }
@@ -57,6 +58,7 @@ public class BookServiceImpl implements BookService{
      * 更新图书
      */
     @Override
+    @SuppressWarnings("null")
     public void update(BookDTO bookDTO) {
         Book book=new Book();
         BeanUtils.copyProperties(bookDTO, book);
