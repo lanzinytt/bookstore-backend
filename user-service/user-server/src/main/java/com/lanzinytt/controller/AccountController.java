@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -67,6 +68,7 @@ public class AccountController {
     @AdminOnly(RoleConstant.SUPER_ADMIN)
     @PostMapping("/sharecode")
     @Operation(summary = "获取邀请码", description = "申请一定时限的邀请码（需要超级管理员权限）")
+    @SuppressWarnings("null")
     public Result<ShareCodeVO> getShareCode(@RequestBody ShareCodeDTO shareCodeDTO){
         Long Id = BaseContext.getCurrentId();
         log.info("账户{}申请邀请码",Id);

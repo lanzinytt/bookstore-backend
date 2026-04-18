@@ -2,6 +2,7 @@ package com.lanzinytt.interceptor;
 
 import org.springframework.lang.Nullable;
 import org.springframework.lang.NonNull;
+import org.apache.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -9,7 +10,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.lanzinytt.annotation.AdminOnly;
 import com.lanzinytt.context.BaseContext;
-import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.util.GatewayUserUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,7 +62,7 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
                     return true;
                 }
                 log.warn("缺少用户信息");
-                response.setStatus(401);
+                response.setStatus(HttpStatus.SC_UNAUTHORIZED);
                 return false;
             }
         }catch(Exception e){
@@ -73,7 +73,7 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
                 BaseContext.setCurrentRole(2);
                 return true;
             }
-            response.setStatus(401);
+            response.setStatus(HttpStatus.SC_UNAUTHORIZED);
             return false;
         }
     }

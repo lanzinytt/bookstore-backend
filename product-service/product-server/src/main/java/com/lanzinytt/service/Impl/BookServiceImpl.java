@@ -84,7 +84,6 @@ public class BookServiceImpl implements BookService{
 
     @Override
     public PageVO<BookItemVO> pageQuery(BookQueryDTO bookQueryDTO) {
-        //TODO 更改pagequery内容
         long pageNum = bookQueryDTO.getPage() == null || bookQueryDTO.getPage() < 1 ? 1L : bookQueryDTO.getPage();
         long pageSize = bookQueryDTO.getPageSize() == null || bookQueryDTO.getPageSize() < 1 ? 10L : bookQueryDTO.getPageSize();
 
