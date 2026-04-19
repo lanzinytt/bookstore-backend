@@ -25,6 +25,6 @@ public class WebMvcConfiguration implements WebMvcConfigurer{
         log.info("开始注册自定义拦截器...");
         registry.addInterceptor(jwtTokenInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/swagger-ui.html", "/v3/api-docs/**");
+                .excludePathPatterns("/swagger-ui.html", "/v3/api-docs/**", "/actuator/**");
     }
 }

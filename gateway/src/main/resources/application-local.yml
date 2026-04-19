@@ -2,7 +2,9 @@ spring:
     cloud:
         nacos:
             discovery:
-                enabled: false
+                enabled: true
+                server-addr: 127.0.0.1:8848
+                ip: 127.0.0.1
         gateway:
             routes:
                 - id: account-auth-route

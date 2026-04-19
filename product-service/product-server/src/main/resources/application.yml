@@ -27,7 +27,7 @@ spring:
                 namespace: bookstore
         service-registry:
             auto-registration:
-                enabled: false
+                enabled: true
 
 server:
     port: 8002

@@ -25,6 +25,6 @@ public class WebMvcConfiguration implements WebMvcConfigurer{
         log.info("开始注册自定义拦截器...");
         registry.addInterceptor(jwtTokenInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/account/auth", "/account/userRegister", "/account/adminRegister");
+                .excludePathPatterns("/account/auth", "/account/userRegister", "/account/adminRegister", "/actuator/**");
     }
 }
