@@ -13,3 +13,12 @@ spring:
       discovery:
         enabled: true
         server-addr: 127.0.0.1:8848
+
+# R2 Cloudflare 配置（本地开发）
+r2:
+  account-id: 1751e9935819198ad68bc4dfe6c32d4d
+  access-key-id: 0937a1ad1ccafb216f790e06d1a62f2c
+  secret-access-key: 6946347ca70733d1a856aeba671767cbcb3d1390cd5b34d7dec2f6422fcfe51a
+  bucket-name: bookstore
+  endpoint-domain: .r2.cloudflarestorage.com
+  presigned-url-expiration: 300

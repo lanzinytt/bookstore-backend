@@ -36,7 +36,6 @@ public class ShipmentController {
     @Autowired
     private OrderService orderService;
 
-    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/insert")
     @Operation(summary = "插入物流信息", description = "")
     public Result<Void> insert(@RequestBody Shipment shipment) {

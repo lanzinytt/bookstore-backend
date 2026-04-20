@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.lanzinytt.annotation.AdminOnly;
 import com.lanzinytt.constant.RoleConstant;
@@ -14,8 +15,11 @@ import com.lanzinytt.dto.BookQueryDTO;
 import com.lanzinytt.entity.Book;
 import com.lanzinytt.result.Result;
 import com.lanzinytt.service.BookService;
+import com.lanzinytt.service.R2UploadService;
 import com.lanzinytt.vo.BookItemVO;
 import com.lanzinytt.vo.PageVO;
+import com.lanzinytt.vo.PresignedUrlVO;
+import com.lanzinytt.dto.BookCoverUploadRequestDTO;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +34,9 @@ public class BookController {
     
     @Autowired
     private BookService bookService;
+    
+    @Autowired(required = false)
+    private R2UploadService r2UploadService;
     /**
      * 根据图书ID查询
      * @param Id
@@ -97,6 +104,26 @@ public class BookController {
         log.info("删除图书:{}",id);
         bookService.delete(id);
         return Result.success();
+    }
+
+    /**
+     * 生成图书封面上传的预签名URL
+     * 前端使用返回的uploadUrl进行PUT请求上传文件
+     */
+    @AdminOnly(RoleConstant.ADMIN)
+    @PostMapping("/cover/upload-url")
+    @Operation(summary = "生成图书封面上传URL",description = "生成预签名URL用于前端直接上传到R2")
+    public Result<PresignedUrlVO> generateCoverUploadUrl(
+            @RequestBody BookCoverUploadRequestDTO uploadRequest) {
+        
+        if (r2UploadService == null) {
+            log.warn("R2UploadService未配置，请检查R2配置");
+            return Result.error("文件上传服务未启用");
+        }
+        
+        log.info("生成图书封面上传URL，文件名: {}, 类型: {}", uploadRequest.getFilename(), uploadRequest.getContentType());
+        PresignedUrlVO presignedUrl = r2UploadService.generateBookCoverUploadUrl(uploadRequest.getFilename(), uploadRequest.getContentType());
+        return Result.success(presignedUrl);
     }
 
 }

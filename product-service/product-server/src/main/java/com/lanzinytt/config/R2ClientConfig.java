@@ -1,0 +1,41 @@
+package com.lanzinytt.config;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import com.lanzinytt.properties.R2Properties;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
+
+/**
+ * R2客户端配置类
+ * 初始化AWS S3客户端用于Cloudflare R2
+ */
+@Configuration
+@ConditionalOnProperty(prefix = "r2", name = "account-id")
+public class R2ClientConfig {
+    
+    @Bean
+    public S3Client s3Client(R2Properties r2Properties) {
+        // 构建R2端点
+        String endpoint = String.format("https://%s.r2.cloudflarestorage.com", r2Properties.getAccountId());
+        
+        return S3Client.builder()
+                .region(Region.US_EAST_1) // R2使用此通用区域
+                .endpointOverride(java.net.URI.create(endpoint))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                    AwsBasicCredentials.create(
+                        r2Properties.getAccessKeyId(),
+                        r2Properties.getSecretAccessKey()
+                    )
+                ))
+                .serviceConfiguration(S3Configuration.builder()
+                    .pathStyleAccessEnabled(true)
+                    .build())
+                .build();
+    }
+}

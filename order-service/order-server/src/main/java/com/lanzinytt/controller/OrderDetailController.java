@@ -34,7 +34,7 @@ public class OrderDetailController {
     @Autowired
     private OrderService orderService;
 
-    @AdminOnly(RoleConstant.ADMIN)
+    
     @PostMapping("/insert")
     @Operation(summary = "插入订单详情", description = "")
     public Result<Void> insert(@RequestBody OrderDetail orderDetail) {
@@ -64,6 +64,7 @@ public class OrderDetailController {
         return Result.success();
     }
 
+    @AdminOnly(RoleConstant.ADMIN)
     @PostMapping("/delete/{id}")
     @Operation(summary = "删除订单详情", description = "")
     public Result<Void> delete(@PathVariable("id") Long id) {
