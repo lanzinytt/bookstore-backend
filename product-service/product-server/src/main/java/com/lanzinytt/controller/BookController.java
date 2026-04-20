@@ -55,6 +55,8 @@ public class BookController {
                 .publisherId(book.getPublisherId())
                 .price(book.getPrice())
                 .stock(book.getStock())
+                .description(book.getDescription())
+                .imageUrl(book.getImageUrl())
                 .build();
         return Result.success(bookItemVO);
     }

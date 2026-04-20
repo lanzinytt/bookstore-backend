@@ -27,6 +27,9 @@ public class BookDTO {
     @Schema(description = "库存")
     private Long stock;
 
+    @Schema(description = "图书描述")
+    private String description;
+
     @Schema(description = "图书封面图片URL")
     private String imageUrl;
 }

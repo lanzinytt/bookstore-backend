@@ -21,11 +21,13 @@ public class R2ClientConfig {
     
     @Bean
     public S3Client s3Client(R2Properties r2Properties) {
-        // 构建R2端点
-        String endpoint = String.format("https://%s.r2.cloudflarestorage.com", r2Properties.getAccountId());
+        // 构建R2端点（不包含 bucket name，SDK 会自动处理）
+        String endpoint = String.format("https://%s%s", 
+            r2Properties.getAccountId(), 
+            r2Properties.getEndpointDomain());
         
         return S3Client.builder()
-                .region(Region.US_EAST_1) // R2使用此通用区域
+                .region(Region.of("auto")) // R2必须使用auto区域
                 .endpointOverride(java.net.URI.create(endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(
                     AwsBasicCredentials.create(
@@ -34,7 +36,7 @@ public class R2ClientConfig {
                     )
                 ))
                 .serviceConfiguration(S3Configuration.builder()
-                    .pathStyleAccessEnabled(true)
+                    .pathStyleAccessEnabled(false) // 使用 virtual-hosted style，不启用 path style
                     .build())
                 .build();
     }

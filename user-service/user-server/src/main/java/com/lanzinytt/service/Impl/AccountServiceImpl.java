@@ -94,7 +94,7 @@ public class AccountServiceImpl implements AccountService{
                 .username(userDTO.getUsername())
                 .password(DigestUtils.md5DigestAsHex(userDTO.getPassword().getBytes()))
                 .status(StatusConstant.ENABLE)
-                .role(RoleConstant.USER)
+                .role(RoleConstant.ADMIN)
                 .build();
         accountMapper.insert(account);
 

@@ -10,7 +10,6 @@ import com.lanzinytt.constant.MessageConstant;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.result.Result;
 
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 
 @RestControllerAdvice
@@ -18,9 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler
-    public Result<Object> exceptionHandler(BaseException ex, HttpServletResponse response){
+    public Result<Object> exceptionHandler(BaseException ex){
         log.error("异常信息：{}",ex.getMessage());
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         return Result.error(ex.getMessage());
     }
 
