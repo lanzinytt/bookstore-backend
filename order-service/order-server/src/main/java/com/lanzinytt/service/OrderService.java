@@ -1,7 +1,9 @@
 package com.lanzinytt.service;
 
 import com.lanzinytt.dto.OrderQueryDTO;
+import com.lanzinytt.dto.OrderSubmitDTO;
 import com.lanzinytt.entity.Order;
+import com.lanzinytt.vo.OrderSubmitVO;
 import com.lanzinytt.vo.PageVO;
 
 public interface OrderService {
@@ -15,4 +17,12 @@ public interface OrderService {
     void delete(Long id);
 
     PageVO<Order> pageQuery(OrderQueryDTO orderQueryDTO);
+
+    /**
+     * 创建新订单（前端提交订单）
+     * 使用SEATA AT模式确保分布式事务一致性
+     * @param orderSubmitDTO 订单提交数据
+     * @return 包含订单ID和状态的响应VO
+     */
+    OrderSubmitVO createOrder(OrderSubmitDTO orderSubmitDTO);
 }

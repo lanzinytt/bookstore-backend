@@ -2,20 +2,34 @@ package com.lanzinytt.service.Impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lanzinytt.dto.BookStockUpdateDTO;
+import com.lanzinytt.dto.OrderItemDTO;
 import com.lanzinytt.dto.OrderQueryDTO;
+import com.lanzinytt.dto.OrderSubmitDTO;
 import com.lanzinytt.entity.Order;
+import com.lanzinytt.entity.OrderDetail;
+import com.lanzinytt.entity.Shipment;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.feign.AccountFeignClient;
+import com.lanzinytt.feign.ProductFeignClient;
 import com.lanzinytt.mapper.OrderDetailMapper;
 import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.mapper.ShipmentMapper;
+import com.lanzinytt.result.Result;
 import com.lanzinytt.service.OrderService;
+import com.lanzinytt.service.ShipmentService;
+import com.lanzinytt.vo.OrderSubmitVO;
 import com.lanzinytt.vo.PageVO;
 
+import io.seata.spring.annotation.GlobalTransactional;
+import lombok.extern.slf4j.Slf4j;
+
 @Service
+@Slf4j
 public class OrderServiceImpl implements OrderService {
 
     @Autowired
@@ -25,10 +39,16 @@ public class OrderServiceImpl implements OrderService {
     private OrderDetailMapper orderDetailMapper;
 
     @Autowired
+    private ShipmentService shipmentService;
+
+    @Autowired
     private ShipmentMapper shipmentMapper;
 
     @Autowired
     private AccountFeignClient accountFeignClient;
+
+    @Autowired
+    private ProductFeignClient productFeignClient;
 
     @Override
     public void insert(Order order) {
@@ -97,5 +117,120 @@ public class OrderServiceImpl implements OrderService {
                 .totalPages(totalPages)
                 .list(page.getRecords())
                 .build();
+    }
+
+    /**
+     * 创建新订单 - 使用SEATA AT模式进行分布式事务管理
+     * 
+     * 事务流程：
+     * 1. 创建Order记录（订单表）
+     * 2. 为每个OrderItem创建OrderDetail记录（订单详情表）
+     * 3. 调用ProductService通过Feign更新书籍库存（产品库存表）
+     * 
+     * 如果任何步骤失败，SEATA会自动回滚所有操作，确保数据一致性。
+     * 
+     * @param orderSubmitDTO 订单提交DTO，包含客户信息、订单项目等
+     * @return 包含订单ID和状态的VO
+     */
+    @Override
+    @GlobalTransactional(name = "order_create_transaction", rollbackFor = Exception.class)
+    @Transactional
+    public OrderSubmitVO createOrder(OrderSubmitDTO orderSubmitDTO) {
+        log.info("开始创建订单，客户ID：{}", orderSubmitDTO.getCustomerId());
+
+        // 1. 验证客户是否存在
+        if (orderSubmitDTO.getCustomerId() == null) {
+            throw new BaseException("客户ID不能为空");
+        }
+
+        try {
+            accountFeignClient.queryAccount(orderSubmitDTO.getCustomerId());
+        } catch (Exception e) {
+            log.error("客户不存在或验证失败，客户ID：{}", orderSubmitDTO.getCustomerId(), e);
+            throw new BaseException("客户不存在");
+        }
+
+        // 2. 验证订单项目
+        if (orderSubmitDTO.getItems() == null || orderSubmitDTO.getItems().isEmpty()) {
+            throw new BaseException("订单项目不能为空");
+        }
+
+        // 3. 创建订单记录
+        Order order = Order.builder()
+                .customerId(orderSubmitDTO.getCustomerId())
+                .orderDate(orderSubmitDTO.getOrderDate())
+                .totalAmount(orderSubmitDTO.getTotalAmount())
+                .remarks(orderSubmitDTO.getRemarks())
+                .status(0) // 初始状态：待支付
+                .build();
+
+        if (orderMapper.insert(order) <= 0) {
+            throw new BaseException("创建订单失败");
+        }
+
+        log.info("订单创建成功，订单ID：{}", order.getId());
+
+        // 3.1 创建物流记录（status=0：待发货）
+        Shipment shipment = Shipment.builder()
+                .orderId(order.getId())
+                .shippingAddress(orderSubmitDTO.getShippingAddress())
+                .status(0) // 待发货
+                .build();
+
+        try {
+            shipmentService.insert(shipment);
+            log.info("物流记录创建成功，订单ID：{}", order.getId());
+        } catch (Exception e) {
+            log.error("创建物流记录失败，订单ID：{}", order.getId(), e);
+            throw new BaseException("创建物流记录失败：" + e.getMessage());
+        }
+
+        // 4. 创建订单详情并更新库存
+        try {
+            for (OrderItemDTO itemDTO : orderSubmitDTO.getItems()) {
+                // 4.1 创建订单详情
+                OrderDetail orderDetail = OrderDetail.builder()
+                        .orderId(order.getId())
+                        .bookId(itemDTO.getBookId())
+                        .quantity(itemDTO.getQuantity())
+                        .unitPrice(itemDTO.getUnitPrice())
+                        .build();
+
+                if (orderDetailMapper.insert(orderDetail) <= 0) {
+                    throw new BaseException("创建订单详情失败，订单ID：" + order.getId());
+                }
+
+                // 4.2 调用Product Service更新库存（分布式事务处理）
+                BookStockUpdateDTO stockUpdateDTO = BookStockUpdateDTO.builder()
+                        .bookId(itemDTO.getBookId())
+                        .quantity(itemDTO.getQuantity())
+                        .orderId(order.getId())
+                        .build();
+
+                Result<Void> stockUpdateResult = productFeignClient.updateBookStock(stockUpdateDTO);
+                if (stockUpdateResult == null || stockUpdateResult.getCode() != 1) {
+                    String errorMsg = stockUpdateResult != null ? stockUpdateResult.getMsg() : "库存更新失败";
+                    log.error("库存更新失败，图书ID：{}，原因：{}", itemDTO.getBookId(), errorMsg);
+                    throw new BaseException("库存更新失败：" + errorMsg);
+                }
+
+                log.info("库存更新成功，图书ID：{}，销售数量：{}", itemDTO.getBookId(), itemDTO.getQuantity());
+            }
+        } catch (Exception e) {
+            log.error("订单项目处理失败，订单ID：{}", order.getId(), e);
+            // SEATA会自动回滚整个事务
+            throw new BaseException("订单处理失败：" + e.getMessage());
+        }
+
+        // 5. 返回订单提交成功响应
+        OrderSubmitVO submitVO = OrderSubmitVO.builder()
+                .orderId(order.getId())
+                .status(0)
+                .timestamp(System.currentTimeMillis())
+                .message("订单创建成功，等待支付")
+                .build();
+
+        log.info("订单创建完成，订单ID：{}", order.getId());
+        return submitVO;
     }
 }

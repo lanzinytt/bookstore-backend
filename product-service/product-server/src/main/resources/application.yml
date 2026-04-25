@@ -28,6 +28,9 @@ spring:
         service-registry:
             auto-registration:
                 enabled: true
+    jpa:
+        hibernate:
+            ddl-auto: none
 
 server:
     port: 8002
@@ -48,3 +51,44 @@ springdoc:
         path: /v3/api-docs
     swagger-ui:
         path: /swagger-ui.html
+
+# SEATA 分布式事务配置 - AT模式
+seata:
+    enabled: true
+    application-id: bookstore-product-service
+    tx-service-group: bookstore_tx_group
+    service:
+        vgroupMapping:
+            bookstore_tx_group: default
+        default: default
+    registry:
+        type: nacos
+        nacos:
+            server-addr: nacos:8848
+            namespace: bookstore
+            group: SEATA_GROUP
+            cluster: default
+    config:
+        type: nacos
+        nacos:
+            server-addr: nacos:8848
+            namespace: bookstore
+            group: SEATA_GROUP
+            cluster: default
+    client:
+        rm:
+            async-commit-buffer-limit: 10000
+            report-retry-count: 5
+            table-meta-check-enable: true
+            undo:
+                data-validation: true
+                log-serialization: jackson
+                log-table: undo_log
+        tm:
+            commit-retry-count: 3
+            rollback-retry-count: 3
+            degrade-check: false
+        undo:
+            data-validation: true
+            log-serialization: jackson
+            log-table: undo_log

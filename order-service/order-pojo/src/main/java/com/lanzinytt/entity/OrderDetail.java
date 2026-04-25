@@ -37,7 +37,7 @@ public class OrderDetail {
     private Integer quantity;
 
     @Schema(description = "成交单价")
-    private BigDecimal unitPrice;
+    private Long unitPrice;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

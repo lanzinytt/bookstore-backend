@@ -39,6 +39,7 @@
 		<springdoc-openapi.version>2.1.0</springdoc-openapi.version>
 		<spring-cloud-openfeign.version>4.1.0</spring-cloud-openfeign.version>
 		<lombok.version>1.18.30</lombok.version>
+		<seata.version>1.7.0</seata.version>
 		<!-- Maven Plugin Versions -->
 		<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
 	</properties>
@@ -109,6 +110,12 @@
 			<dependency>
 				<groupId>org.springframework.cloud</groupId>
 				<artifactId>spring-cloud-starter-loadbalancer</artifactId>			<version>4.1.0</version>			</dependency>
+			<!-- SEATA -->
+			<dependency>
+				<groupId>io.seata</groupId>
+				<artifactId>seata-spring-boot-starter</artifactId>
+				<version>${seata.version}</version>
+			</dependency>
 		</dependencies>
 	</dependencyManagement>
 

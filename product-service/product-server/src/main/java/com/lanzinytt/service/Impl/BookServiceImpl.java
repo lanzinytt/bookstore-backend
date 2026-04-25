@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lanzinytt.dto.BookDTO;
 import com.lanzinytt.dto.BookQueryDTO;
+import com.lanzinytt.dto.BookStockUpdateDTO;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -137,6 +138,32 @@ public class BookServiceImpl implements BookService{
                 .list(list)
                 .build();
     }
-    
 
+    /**
+     * 更新图书库存
+     * 用于订单提交时减少库存
+     */
+    @Override
+    public void updateStock(BookStockUpdateDTO bookStockUpdateDTO) {
+        if (bookStockUpdateDTO.getBookId() == null || bookStockUpdateDTO.getQuantity() == null) {
+            throw new BaseException("图书ID和销售数量不能为空");
+        }
+        
+        Book book = query(bookStockUpdateDTO.getBookId());
+        
+        // 检查库存是否充足
+        if (book.getStock() < bookStockUpdateDTO.getQuantity()) {
+            throw new BaseException("图书库存不足，订单ID：" + bookStockUpdateDTO.getOrderId());
+        }
+        
+        // 减少库存
+        book.setStock(book.getStock() - bookStockUpdateDTO.getQuantity());
+        
+        if (bookMapper.updateById(book) <= 0) {
+            throw new BaseException("更新图书库存失败");
+        }
+        
+        log.info("图书库存更新成功，图书ID：{}，销售数量：{}，订单ID：{}", 
+                 bookStockUpdateDTO.getBookId(), bookStockUpdateDTO.getQuantity(), bookStockUpdateDTO.getOrderId());
+    }
 }

@@ -34,7 +34,7 @@ public class Order {
     private LocalDateTime orderDate;
 
     @Schema(description = "订单总金额")
-    private BigDecimal totalAmount;
+    private Long totalAmount;
 
     @Schema(description = "订单状态")
     private Integer status;

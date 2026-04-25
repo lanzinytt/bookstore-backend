@@ -217,3 +217,36 @@ CREATE TABLE IF NOT EXISTS shipment (
   INDEX idx_order (order_id),
   INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='物流信息表';
+
+-- ============================================================================
+-- SEATA 分布式事务 Undo Log 表
+-- ============================================================================
+-- 在 bookstore_order 数据库中创建
+USE bookstore_order;
+
+CREATE TABLE IF NOT EXISTS undo_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'PK',
+    branch_id BIGINT NOT NULL COMMENT 'branch transaction id',
+    xid VARCHAR(128) NOT NULL COMMENT 'global transaction id',
+    context VARCHAR(8000) COMMENT 'undo_log context,such as insert undo_log before branch transaction exec sql',
+    rollback_info LONGBLOB NOT NULL COMMENT 'rollback info',
+    log_status INT NOT NULL COMMENT '0:normal status,1:defense status',
+    log_created DATETIME(6) NOT NULL COMMENT 'create utc time',
+    log_modified DATETIME(6) NOT NULL COMMENT 'modify utc time',
+    UNIQUE KEY ux_undo_log (xid, branch_id)
+) ENGINE = InnoDB AUTO_INCREMENT = 1 DEFAULT CHARSET = utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT ='AT transaction mode undo table';
+
+-- 在 bookstore_product 数据库中创建
+USE bookstore_product;
+
+CREATE TABLE IF NOT EXISTS undo_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT 'PK',
+    branch_id BIGINT NOT NULL COMMENT 'branch transaction id',
+    xid VARCHAR(128) NOT NULL COMMENT 'global transaction id',
+    context VARCHAR(8000) COMMENT 'undo_log context,such as insert undo_log before branch transaction exec sql',
+    rollback_info LONGBLOB NOT NULL COMMENT 'rollback info',
+    log_status INT NOT NULL COMMENT '0:normal status,1:defense status',
+    log_created DATETIME(6) NOT NULL COMMENT 'create utc time',
+    log_modified DATETIME(6) NOT NULL COMMENT 'modify utc time',
+    UNIQUE KEY ux_undo_log (xid, branch_id)
+) ENGINE = InnoDB AUTO_INCREMENT = 1 DEFAULT CHARSET = utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT ='AT transaction mode undo table';

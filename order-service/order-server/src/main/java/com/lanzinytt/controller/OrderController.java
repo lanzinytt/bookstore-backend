@@ -12,10 +12,12 @@ import com.lanzinytt.annotation.AdminOnly;
 import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.context.BaseContext;
 import com.lanzinytt.dto.OrderQueryDTO;
+import com.lanzinytt.dto.OrderSubmitDTO;
 import com.lanzinytt.entity.Order;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.result.Result;
 import com.lanzinytt.service.OrderService;
+import com.lanzinytt.vo.OrderSubmitVO;
 import com.lanzinytt.vo.PageVO;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -77,6 +79,38 @@ public class OrderController {
         
         PageVO<Order> pageVO = orderService.pageQuery(orderQueryDTO);
         return Result.success(pageVO);
+    }
+
+    /**
+     * 提交订单
+     * POST /order/submit
+     * 
+     * 功能说明：
+     * - 接收前端提交的订单数据
+     * - 验证客户信息和订单项目
+     * - 创建订单记录和订单详情
+     * - 调用产品服务更新库存
+     * - 使用SEATA AT模式确保分布式事务一致性
+     * 
+     * @param orderSubmitDTO 订单提交DTO
+     * @return 订单创建结果（包含订单ID）
+     */
+    @PostMapping("/submit")
+    @Operation(summary = "提交订单", description = "创建新订单，包括库存同步和分布式事务管理")
+    public Result<OrderSubmitVO> submit(@RequestBody OrderSubmitDTO orderSubmitDTO) {
+        log.info("提交订单：{}", orderSubmitDTO);
+        
+        try {
+            OrderSubmitVO result = orderService.createOrder(orderSubmitDTO);
+            log.info("订单提交成功，订单ID：{}", result.getOrderId());
+            return Result.success(result);
+        } catch (BaseException e) {
+            log.warn("订单提交失败：{}", e.getMessage());
+            return Result.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("订单提交异常", e);
+            return Result.error("订单提交失败，请稍后重试");
+        }
     }
     
     /**

@@ -4,14 +4,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.lanzinytt.annotation.AdminOnly;
 import com.lanzinytt.constant.RoleConstant;
 import com.lanzinytt.dto.BookDTO;
 import com.lanzinytt.dto.BookQueryDTO;
+import com.lanzinytt.dto.BookStockUpdateDTO;
 import com.lanzinytt.entity.Book;
 import com.lanzinytt.result.Result;
 import com.lanzinytt.service.BookService;
@@ -126,6 +127,19 @@ public class BookController {
         log.info("生成图书封面上传URL，文件名: {}, 类型: {}", uploadRequest.getFilename(), uploadRequest.getContentType());
         PresignedUrlVO presignedUrl = r2UploadService.generateBookCoverUploadUrl(uploadRequest.getFilename(), uploadRequest.getContentType());
         return Result.success(presignedUrl);
+    }
+
+    /**
+     * 更新图书库存（供订单服务调用）
+     * @param bookStockUpdateDTO 库存更新信息
+     * @return 更新结果
+     */
+    @PutMapping("/stock")
+    @Operation(summary = "更新图书库存",description = "减少图书库存（用于订单提交时调用）")
+    public Result<Void> updateBookStock(@RequestBody BookStockUpdateDTO bookStockUpdateDTO) {
+        log.info("更新图书库存：{}", bookStockUpdateDTO);
+        bookService.updateStock(bookStockUpdateDTO);
+        return Result.success();
     }
 
 }
