@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import com.lanzinytt.annotation.AdminOnly;
 import com.lanzinytt.context.BaseContext;
 import com.lanzinytt.util.GatewayUserUtil;
 
@@ -39,18 +38,6 @@ public class JwtTokenInterceptor implements HandlerInterceptor{
                 log.info("从网关获取用户信息, 用户ID:{}, 角色:{}", Id, role);
                 BaseContext.setCurrentId(Id);
                 BaseContext.setCurrentRole(role != null ? role : 0);
-
-                // 检查 @AdminOnly 权限
-                HandlerMethod hm = (HandlerMethod) handler;
-                AdminOnly adminAnn = hm.getMethodAnnotation(AdminOnly.class);
-                if (adminAnn == null) {
-                    adminAnn = hm.getBeanType().getAnnotation(AdminOnly.class);
-                }
-                if (adminAnn != null && role != null && role < adminAnn.value()) {
-                    log.warn("权限不足: 需要 {}, 实际 {}", adminAnn.value(), role);
-                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                    return false;
-                }
 
                 return true;
             } else {

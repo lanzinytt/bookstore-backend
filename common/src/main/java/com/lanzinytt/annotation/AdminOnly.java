@@ -4,8 +4,8 @@ import java.lang.annotation.*;
 
 /**
  * 管理员权限验证注解
- * 可用于类或方法上，拦截器会根据当前用户的 role 与注解值进行比较
- * 若 role < @AdminOnly(value) 则返回 403 Forbidden
+ * 可用于类或方法上，AdminOnlyAspect 切面会根据当前用户的 role 与注解值进行比较
+ * 若 role < @AdminOnly(value) 则抛出 BaseException，由全局异常处理器统一处理
  */
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
