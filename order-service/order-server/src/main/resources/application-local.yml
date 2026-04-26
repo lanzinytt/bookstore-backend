@@ -8,6 +8,19 @@ spring:
     url: jdbc:mysql://localhost:13306/bookstore_order?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
     password: root123456
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: redis123456
+      database: 1
+      timeout: 2000ms
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
   cloud:
     nacos:
       discovery:

@@ -2,6 +2,8 @@ package com.lanzinytt.service.Impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
 import com.lanzinytt.dto.BookDTO;
 import com.lanzinytt.dto.BookQueryDTO;
 import com.lanzinytt.dto.BookStockUpdateDTO;
@@ -34,6 +36,12 @@ public class BookServiceImpl implements BookService{
     /**
      * 根据ID查询图书
      */
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "book:#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public Book query(Long id) {
         Book book=bookMapper.selectById(id);
         if(book==null){
@@ -58,6 +66,11 @@ public class BookServiceImpl implements BookService{
     /**
      * 更新图书
      */
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "book:",
+        useSpEl = false
+    )
     @Override
     @SuppressWarnings("null")
     public void update(BookDTO bookDTO) {
@@ -75,6 +88,11 @@ public class BookServiceImpl implements BookService{
      * 删除图书
      * Note: 在微服务架构中，更新关联的订单详情应通过事件或API调用order-service来处理
      */
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "book:",
+        useSpEl = false
+    )
     @Override
     public void delete(Long id) {
         query(id);
