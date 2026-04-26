@@ -28,6 +28,9 @@ import com.lanzinytt.vo.PageVO;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 @Slf4j
 public class OrderServiceImpl implements OrderService {
@@ -66,6 +69,13 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "order:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public Order query(Long id) {
         Order order=orderMapper.selectById(id);
         if(order==null){
@@ -75,6 +85,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "order:",
+        useSpEl = false
+    )
     public void update(Order order) {
         if (order.getId() == null) {
             throw new BaseException("订单ID不能为空");
@@ -85,6 +100,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "order:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         query(id);
         // 删除订单前，级联删除相关的订单详情和物流信息
@@ -96,6 +116,13 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "order:page:",
+        keySpEl = "#orderQueryDTO.toString()",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<Order> pageQuery(OrderQueryDTO orderQueryDTO) {
         long pageNum = orderQueryDTO.getPage() == null || orderQueryDTO.getPage() < 1 ? 1L : orderQueryDTO.getPage();
         long pageSize = orderQueryDTO.getPageSize() == null || orderQueryDTO.getPageSize() < 1 ? 10L : orderQueryDTO.getPageSize();

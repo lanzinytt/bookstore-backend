@@ -13,6 +13,9 @@ import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.service.ShipmentService;
 import com.lanzinytt.vo.PageVO;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 public class ShipmentServiceImpl implements ShipmentService {
 
@@ -36,6 +39,13 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "shipment:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public Shipment query(Long id) {
         Shipment shipment = shipmentMapper.selectById(id);
         if (shipment == null) {
@@ -45,6 +55,11 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "shipment:",
+        useSpEl = false
+    )
     public void update(Shipment shipment) {
         if (shipment.getId() == null) {
             throw new BaseException("物流ID不能为空");
@@ -55,6 +70,11 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "shipment:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         query(id);
         if (shipmentMapper.deleteById(id) <= 0) {
@@ -63,6 +83,13 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "shipment:page:",
+        keySpEl = "#shipmentQueryDTO.toString()",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<Shipment> pageQuery(ShipmentQueryDTO shipmentQueryDTO) {
         long pageNum = shipmentQueryDTO.getPage() == null || shipmentQueryDTO.getPage() < 1 ? 1L : shipmentQueryDTO.getPage();
         long pageSize = shipmentQueryDTO.getPageSize() == null || shipmentQueryDTO.getPageSize() < 1 ? 10L : shipmentQueryDTO.getPageSize();

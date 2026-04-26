@@ -19,6 +19,9 @@ import com.lanzinytt.vo.PageVO;
 
 import lombok.extern.slf4j.Slf4j;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 @Slf4j
 public class ShareCodeServiceImpl implements ShareCodeService{
@@ -78,6 +81,13 @@ public class ShareCodeServiceImpl implements ShareCodeService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "sharecode:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public ShareCode query(Long id) {
         ShareCode shareCode = shareCodeMapper.selectById(id);
         if (shareCode == null) {
@@ -87,6 +97,11 @@ public class ShareCodeServiceImpl implements ShareCodeService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "sharecode:",
+        useSpEl = false
+    )
     public void update(ShareCode shareCode) {
         if (shareCode.getId() == null) {
             throw new BaseException("邀请码ID不能为空");
@@ -97,6 +112,11 @@ public class ShareCodeServiceImpl implements ShareCodeService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "sharecode:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         query(id);
         if (shareCodeMapper.deleteById(id) <= 0) {
@@ -105,6 +125,13 @@ public class ShareCodeServiceImpl implements ShareCodeService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "sharecode:page:",
+        keySpEl = "T(String).valueOf(#page) + ':' + T(String).valueOf(#pageSize)",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<ShareCode> pageQuery(Long page, Long pageSize) {
         long pageNum = page == null || page < 1 ? 1L : page;
         long size = pageSize == null || pageSize < 1 ? 10L : pageSize;

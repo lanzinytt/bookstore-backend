@@ -1,11 +1,17 @@
 package com.lanzinytt.aop;
 
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.expression.EvaluationContext;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
@@ -16,9 +22,17 @@ import com.lanzinytt.annotation.CacheOperation.OperationType;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.util.concurrent.TimeUnit;
+
 /**
  * 缓存操作 AOP 拦截器
  * 根据 @CacheOperation 注解自动处理缓存逻辑
+ *
+ * 序列化方案：
+ * - 使用 StringRedisTemplate 存储 JSON 字符串
+ * - 使用独立的 ObjectMapper（带 @class 类型信息和 JavaTimeModule）保证反序列化类型正确
  */
 @Aspect
 @Component
@@ -26,25 +40,42 @@ import lombok.extern.slf4j.Slf4j;
 public class CacheOperationAspect {
 
     @Autowired(required = false)
-    private RedisTemplate<String, Object> redisTemplate;
+    private StringRedisTemplate stringRedisTemplate;
 
     private final SpelExpressionParser spelParser = new SpelExpressionParser();
+
+    /**
+     * 独立的 ObjectMapper，专用于 Redis 缓存序列化
+     * - JavaTimeModule: 支持 LocalDateTime
+     * - NON_FINAL default-typing: 在 JSON 中嵌入 @class 类型信息，保证反序列化还原为原类型
+     */
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+    static {
+        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        objectMapper.activateDefaultTyping(
+                objectMapper.getPolymorphicTypeValidator(),
+                ObjectMapper.DefaultTyping.NON_FINAL,
+                JsonTypeInfo.As.PROPERTY
+        );
+    }
 
     @Around("@annotation(cacheOp)")
     public Object cacheOperationAround(ProceedingJoinPoint joinPoint, CacheOperation cacheOp) throws Throwable {
         // 如果 Redis 未配置，直接执行原方法
-        if (redisTemplate == null) {
+        if (stringRedisTemplate == null) {
             log.warn("Redis 未配置，@CacheOperation 注解将被忽略");
             return joinPoint.proceed();
         }
 
         OperationType opType = cacheOp.type();
         String keyPrefix = cacheOp.keyPrefix();
+        String keySpEl = cacheOp.keySpEl();
 
         // 解析缓存 key
-        String cacheKey = resolveCacheKey(keyPrefix, joinPoint, cacheOp.useSpEl());
+        String cacheKey = resolveCacheKey(keyPrefix, keySpEl, joinPoint, cacheOp.useSpEl());
 
-        log.debug("缓存操作 - 类型: {}, Key: {}", opType, cacheKey);
+        log.info("缓存操作 - 类型: {}, Key: {}", opType, cacheKey);
 
         switch (opType) {
             case SELECT:
@@ -64,11 +95,11 @@ public class CacheOperationAspect {
      */
     private Object handleSelect(ProceedingJoinPoint joinPoint, String cacheKey, long expire) throws Throwable {
         try {
-            // 尝试从缓存获取
-            Object cachedData = redisTemplate.opsForValue().get(cacheKey);
-            if (cachedData != null) {
-                log.debug("缓存命中 - Key: {}", cacheKey);
-                return cachedData;
+            // 尝试从缓存获取 JSON
+            String cachedJson = stringRedisTemplate.opsForValue().get(cacheKey);
+            if (cachedJson != null) {
+                log.info("缓存命中 - Key: {}", cacheKey);
+                return deserializeFromCache(cachedJson, joinPoint);
             }
         } catch (Exception e) {
             log.warn("从缓存获取数据失败，Key: {}", cacheKey, e);
@@ -77,11 +108,12 @@ public class CacheOperationAspect {
         // 缓存未命中，执行原方法
         Object result = joinPoint.proceed();
 
-        // 将结果存入缓存
+        // 将结果序列化为 JSON 存入缓存
         if (result != null) {
             try {
-                redisTemplate.opsForValue().set(cacheKey, result, java.time.Duration.ofSeconds(expire));
-                log.debug("数据已缓存 - Key: {}, 过期时间: {} 秒", cacheKey, expire);
+                String json = objectMapper.writeValueAsString(result);
+                stringRedisTemplate.opsForValue().set(cacheKey, json, expire, TimeUnit.SECONDS);
+                log.info("数据已缓存 - Key: {}, 过期时间: {} 秒", cacheKey, expire);
             } catch (Exception e) {
                 log.warn("缓存数据失败，Key: {}", cacheKey, e);
             }
@@ -91,13 +123,36 @@ public class CacheOperationAspect {
     }
 
     /**
+     * 将缓存的 JSON 按方法返回类型反序列化为正确的 Java 对象
+     * 支持普通类型（如 Book）和泛型类型（如 PageVO&lt;BookItemVO&gt;）
+     */
+    private Object deserializeFromCache(String json, ProceedingJoinPoint joinPoint) throws Exception {
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        Type genericReturnType = signature.getMethod().getGenericReturnType();
+
+        if (genericReturnType instanceof Class<?>) {
+            // 简单返回类型：Book, Order 等
+            return objectMapper.readValue(json, (Class<?>) genericReturnType);
+        } else if (genericReturnType instanceof ParameterizedType) {
+            // 泛型返回类型：PageVO<BookItemVO>, Result<PageVO<Order>> 等
+            JavaType javaType = objectMapper.getTypeFactory().constructType(genericReturnType);
+            return objectMapper.readValue(json, javaType);
+        }
+
+        return objectMapper.readValue(json, Object.class);
+    }
+
+    /**
      * 处理更新/删除操作 - 清除缓存
      */
     private Object handleUpdateDelete(ProceedingJoinPoint joinPoint, String cacheKey) throws Throwable {
         try {
             // 清除缓存（支持通配符 key）
-            redisTemplate.delete(redisTemplate.keys(cacheKey + "*"));
-            log.debug("缓存已清除 - Key 前缀: {}", cacheKey);
+            var keys = stringRedisTemplate.keys(cacheKey + "*");
+            if (keys != null && !keys.isEmpty()) {
+                stringRedisTemplate.delete(keys);
+                log.info("缓存已清除 - Key 前缀: {}, 数量: {}", cacheKey, keys.size());
+            }
         } catch (Exception e) {
             log.warn("清除缓存失败，Key: {}", cacheKey, e);
         }
@@ -108,9 +163,10 @@ public class CacheOperationAspect {
 
     /**
      * 解析缓存 key
-     * 支持简单 key 和 SpEL 表达式
+     * 最终 key = keyPrefix + keySpEl (SpEL 表达式解析结果)
+     * 当 useSpEl = false 时，直接返回 keyPrefix
      */
-    private String resolveCacheKey(String keyPrefix, ProceedingJoinPoint joinPoint, boolean useSpEl) {
+    private String resolveCacheKey(String keyPrefix, String keySpEl, ProceedingJoinPoint joinPoint, boolean useSpEl) {
         if (!useSpEl) {
             return keyPrefix;
         }
@@ -127,10 +183,11 @@ public class CacheOperationAspect {
                 context.setVariable(paramNames[i], args[i]);
             }
 
-            // 解析表达式
-            return spelParser.parseExpression(keyPrefix).getValue(context, String.class);
+            // 解析 SpEL 动态表达式
+            String dynamicPart = spelParser.parseExpression(keySpEl).getValue(context, String.class);
+            return keyPrefix + dynamicPart;
         } catch (Exception e) {
-            log.warn("SpEL 表达式解析失败，keyPrefix: {}", keyPrefix, e);
+            log.warn("SpEL 表达式解析失败，keyPrefix: {}, keySpEl: {}", keyPrefix, keySpEl, e);
             return keyPrefix;
         }
     }

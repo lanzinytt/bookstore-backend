@@ -13,6 +13,9 @@ import com.lanzinytt.mapper.PublisherMapper;
 import com.lanzinytt.service.PublisherService;
 import com.lanzinytt.vo.PageVO;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 public class PublisherServiceImpl implements PublisherService {
 
@@ -30,6 +33,13 @@ public class PublisherServiceImpl implements PublisherService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "publisher:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public Publisher query(Long id) {
         Publisher publisher = publisherMapper.selectById(id);
         if (publisher == null) {
@@ -39,6 +49,11 @@ public class PublisherServiceImpl implements PublisherService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "publisher:",
+        useSpEl = false
+    )
     public void update(Publisher publisher) {
         if (publisher.getId() == null) {
             throw new BaseException("出版商ID不能为空");
@@ -49,6 +64,11 @@ public class PublisherServiceImpl implements PublisherService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "publisher:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         query(id);
         // 删除出版商前，将关联的图书的publisherId设为NULL（外键约束）
@@ -59,6 +79,13 @@ public class PublisherServiceImpl implements PublisherService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "publisher:page:",
+        keySpEl = "#publisherQueryDTO.toString()",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<Publisher> pageQuery(PublisherQueryDTO publisherQueryDTO) {
         long pageNum = publisherQueryDTO.getPage() == null || publisherQueryDTO.getPage() < 1 ? 1L : publisherQueryDTO.getPage();
         long pageSize = publisherQueryDTO.getPageSize() == null || publisherQueryDTO.getPageSize() < 1 ? 10L : publisherQueryDTO.getPageSize();

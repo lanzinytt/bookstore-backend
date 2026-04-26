@@ -10,6 +10,9 @@ import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.service.OrderDetailService;
 import com.lanzinytt.feign.ProductFeignClient;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 public class OrderDetailServiceImpl implements OrderDetailService {
 
@@ -45,6 +48,13 @@ public class OrderDetailServiceImpl implements OrderDetailService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "orderdetail:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public OrderDetail query(Long id) {
         OrderDetail orderDetail=orderDetailMapper.selectById(id);
         if(orderDetail==null){
@@ -54,6 +64,11 @@ public class OrderDetailServiceImpl implements OrderDetailService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "orderdetail:",
+        useSpEl = false
+    )
     public void update(OrderDetail orderDetail) {
         if (orderDetail.getId() == null) {
             throw new BaseException("订单详情ID不能为空");
@@ -64,6 +79,11 @@ public class OrderDetailServiceImpl implements OrderDetailService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "orderdetail:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         query(id);
         if (orderDetailMapper.deleteById(id) <= 0) {

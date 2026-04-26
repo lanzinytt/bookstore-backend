@@ -25,15 +25,22 @@ public @interface CacheOperation {
     OperationType type() default OperationType.SELECT;
 
     /**
-     * 缓存 key 的前缀
-     * 例如：book:1, customer:10
+     * 缓存 key 的静态前缀
+     * 例如：book:, customer:
+     * 最终 key = keyPrefix + keySpEl (SpEL 解析结果)
      */
     String keyPrefix();
 
     /**
-     * 是否使用 SpEL 表达式解析 key
-     * 当 useSpEl = true 时，keyPrefix 可以使用 SpEL 表达式
-     * 例如：#id, #entity.id 等
+     * SpEL 动态表达式，用于构建缓存 key 的动态部分
+     * 例如：#id, #entity.id
+     * 仅在 useSpEl = true 时生效
+     */
+    String keySpEl() default "";
+
+    /**
+     * 是否启用 SpEL 表达式解析
+     * 当 useSpEl = true 时，keySpEl 会被解析为动态值拼接到 keyPrefix 后
      */
     boolean useSpEl() default false;
 

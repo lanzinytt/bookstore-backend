@@ -38,7 +38,8 @@ public class BookServiceImpl implements BookService{
      */
     @CacheOperation(
         type = OperationType.SELECT,
-        keyPrefix = "book:#id",
+        keyPrefix = "book:",
+        keySpEl = "#id",
         useSpEl = true,
         expire = 1800
     )
@@ -100,8 +101,15 @@ public class BookServiceImpl implements BookService{
             throw new BaseException("删除图书失败");
         }
     }
-
+    
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "book:page:",
+        keySpEl = "#bookQueryDTO.toString()",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<BookItemVO> pageQuery(BookQueryDTO bookQueryDTO) {
         long pageNum = bookQueryDTO.getPage() == null || bookQueryDTO.getPage() < 1 ? 1L : bookQueryDTO.getPage();
         long pageSize = bookQueryDTO.getPageSize() == null || bookQueryDTO.getPageSize() < 1 ? 10L : bookQueryDTO.getPageSize();
@@ -162,6 +170,11 @@ public class BookServiceImpl implements BookService{
      * 用于订单提交时减少库存
      */
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "book:",
+        useSpEl = false
+    )
     public void updateStock(BookStockUpdateDTO bookStockUpdateDTO) {
         if (bookStockUpdateDTO.getBookId() == null || bookStockUpdateDTO.getQuantity() == null) {
             throw new BaseException("图书ID和销售数量不能为空");

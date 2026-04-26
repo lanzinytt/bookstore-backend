@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 public class ShoppingCartServiceImpl implements ShoppingCartService {
 
@@ -23,6 +26,11 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     private ProductFeignClient productFeignClient;
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "cart:",
+        useSpEl = false
+    )
     public void addToCart(ShoppingCart shoppingCart) {
         if (shoppingCart.getCustomerId() == null) {
             throw new BaseException("客户ID不能为空");
@@ -56,6 +64,13 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "cart:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public ShoppingCart getById(Long id) {
         ShoppingCart shoppingCart = shoppingCartMapper.selectById(id);
         if (shoppingCart == null) {
@@ -65,6 +80,11 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "cart:",
+        useSpEl = false
+    )
     public void update(ShoppingCart shoppingCart) {
         if (shoppingCart.getId() == null) {
             throw new BaseException("购物车ID不能为空");
@@ -82,6 +102,11 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "cart:",
+        useSpEl = false
+    )
     public void removeFromCart(Long id) {
         if (shoppingCartMapper.deleteById(id) <= 0) {
             throw new BaseException("删除购物车项失败");
@@ -89,6 +114,13 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "cart:customer:",
+        keySpEl = "#customerId",
+        useSpEl = true,
+        expire = 1800
+    )
     public List<ShoppingCart> getCustomerCart(Long customerId) {
         if (customerId == null) {
             throw new BaseException("客户ID不能为空");
@@ -100,6 +132,11 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "cart:",
+        useSpEl = false
+    )
     public void clearCart(Long customerId) {
         if (customerId == null) {
             throw new BaseException("客户ID不能为空");
@@ -119,6 +156,11 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "cart:",
+        useSpEl = false
+    )
     public void syncCartToDB(Long customerId, Map<String, Integer> cartData) {
         if (customerId == null) {
             throw new BaseException("客户ID不能为空");

@@ -13,6 +13,9 @@ import com.lanzinytt.mapper.CustomerMapper;
 import com.lanzinytt.service.CustomerService;
 import com.lanzinytt.vo.PageVO;
 
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
+
 @Service
 public class CustomerServiceImpl implements CustomerService {
 
@@ -36,6 +39,13 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "customer:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public Customer query(Long id) {
         Customer customer = customerMapper.selectById(id);
         if (customer == null) {
@@ -45,6 +55,11 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "customer:",
+        useSpEl = false
+    )
     public void update(Customer customer) {
         if (customer.getId() == null) {
             throw new BaseException("客户ID不能为空");
@@ -55,6 +70,11 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "customer:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         // 删除客户前，级联删除相关的订单
         if (customerMapper.deleteById(id) <= 0) {
@@ -63,6 +83,13 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "customer:page:",
+        keySpEl = "#customerQueryDTO.toString()",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<Customer> pageQuery(CustomerQueryDTO customerQueryDTO) {
         long pageNum = customerQueryDTO.getPage() == null || customerQueryDTO.getPage() < 1 ? 1L : customerQueryDTO.getPage();
         long pageSize = customerQueryDTO.getPageSize() == null || customerQueryDTO.getPageSize() < 1 ? 10L : customerQueryDTO.getPageSize();

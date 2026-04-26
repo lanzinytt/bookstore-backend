@@ -21,22 +21,6 @@ services:
     restart: always
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
-  phpmyadmin:
-    image: phpmyadmin:latest
-    container_name: bookstore-phpmyadmin-local
-    environment:
-      PMA_HOST: bookstore-mysql-local
-      PMA_USER: root
-      PMA_PASSWORD: root123456
-      PMA_PORT: 3306
-    ports:
-      - "8080:80"
-    depends_on:
-      - mysql
-    networks:
-      - bookstore_network
-    restart: always
-
 networks:
   bookstore_network:
     external: true
