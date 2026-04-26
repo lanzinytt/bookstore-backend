@@ -8,7 +8,7 @@ import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.OrderDetailMapper;
 import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.service.OrderDetailService;
-import com.lanzinytt.feign.BookFeignClient;
+import com.lanzinytt.feign.ProductFeignClient;
 
 @Service
 public class OrderDetailServiceImpl implements OrderDetailService {
@@ -20,7 +20,7 @@ public class OrderDetailServiceImpl implements OrderDetailService {
     private OrderMapper orderMapper;
 
     @Autowired
-    private BookFeignClient bookFeignClient;
+    private ProductFeignClient productFeignClient;
 
     @Override
     public void insert(OrderDetail orderDetail) {
@@ -35,7 +35,7 @@ public class OrderDetailServiceImpl implements OrderDetailService {
         }
         // 通过 Feign 客户端调用产品服务验证图书是否存在
         try {
-            bookFeignClient.queryBook(orderDetail.getBookId());
+            productFeignClient.queryBook(orderDetail.getBookId());
         } catch (Exception e) {
             throw new BaseException("图书不存在");
         }

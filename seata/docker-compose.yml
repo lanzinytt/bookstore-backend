@@ -5,23 +5,23 @@ services:
     image: apache/seata-server:2.2.0
     container_name: bookstore-seata-server
     hostname: seata
-    ports:
-      - "7091:7091"
-      - "8091:8091"
     environment:
       - STORE_MODE=db
-      - SEATA_IP=seata
       - SEATA_PORT=8091
+      - SEATA_IP=host.docker.internal
       - TZ=Asia/Shanghai
+    ports:
+      - "8091:8091"
+      - "7091:7091"
     volumes:
       - "./resources/application.yml:/seata-server/resources/application.yml"
       - "./lib/jdbc/mysql-connector-j-8.0.33.jar:/seata-server/libs/mysql-connector-j-8.0.33.jar"
     restart: always
-    networks:
-      - bookstore_network
     depends_on:
       mysql:
         condition: service_healthy
+    networks:
+      - bookstore_network
 
   mysql:
     image: mysql:8.0.30

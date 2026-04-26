@@ -56,9 +56,8 @@ public class OrderServiceImpl implements OrderService {
             throw new BaseException("客户ID不能为空");
         }
         // 通过 Feign 客户端调用用户服务验证客户是否存在
-        try {
-            accountFeignClient.queryAccount(order.getCustomerId());
-        } catch (Exception e) {
+        Result<?> accountResult = accountFeignClient.queryAccount(order.getCustomerId());
+        if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
             throw new BaseException("客户不存在");
         }
         if (orderMapper.insert(order) <= 0) {
@@ -143,10 +142,9 @@ public class OrderServiceImpl implements OrderService {
             throw new BaseException("客户ID不能为空");
         }
 
-        try {
-            accountFeignClient.queryAccount(orderSubmitDTO.getCustomerId());
-        } catch (Exception e) {
-            log.error("客户不存在或验证失败，客户ID：{}", orderSubmitDTO.getCustomerId(), e);
+        Result<?> accountResult = accountFeignClient.queryAccount(orderSubmitDTO.getCustomerId());
+        if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
+            log.error("客户不存在或验证失败，客户ID：{}", orderSubmitDTO.getCustomerId());
             throw new BaseException("客户不存在");
         }
 

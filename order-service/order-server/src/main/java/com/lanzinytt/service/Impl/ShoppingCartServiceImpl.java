@@ -8,7 +8,7 @@ import com.lanzinytt.entity.ShoppingCart;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.mapper.ShoppingCartMapper;
 import com.lanzinytt.service.ShoppingCartService;
-import com.lanzinytt.feign.BookFeignClient;
+import com.lanzinytt.feign.ProductFeignClient;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +20,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     private ShoppingCartMapper shoppingCartMapper;
 
     @Autowired
-    private BookFeignClient bookFeignClient;
+    private ProductFeignClient productFeignClient;
 
     @Override
     public void addToCart(ShoppingCart shoppingCart) {
@@ -36,7 +36,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
         // 验证图书是否存在
         try {
-            bookFeignClient.queryBook(shoppingCart.getBookId());
+            productFeignClient.queryBook(shoppingCart.getBookId());
         } catch (Exception e) {
             throw new BaseException("图书不存在");
         }

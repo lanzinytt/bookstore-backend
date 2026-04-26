@@ -14,16 +14,18 @@ spring:
         enabled: true
         server-addr: 127.0.0.1:8848
 
-# SEATA 分布式事务配置 
+# SEATA 分布式事务配置 - 本地开发模式（Nacos 配置中心）
 seata:
   enabled: true
+  application-id: bookstore-order-service
+  tx-service-group: bookstore_tx_group
   registry:
-    type: nacos
-    nacos:
-      server-addr: 127.0.0.1:8848
-      namespace: bookstore
+    type: file
   config:
-    type: nacos
-    nacos:
-      server-addr: 127.0.0.1:8848
-      namespace: bookstore
+    # file 模式：直接从 YAML 读取所有客户端配置（官方标准做法）
+    type: file
+  service:
+    vgroup-mapping:
+      bookstore_tx_group: default
+    grouplist:
+      default: 127.0.0.1:8091

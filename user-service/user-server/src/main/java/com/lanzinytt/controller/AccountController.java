@@ -5,7 +5,8 @@ import java.util.Map;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.lang.NonNull;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -107,6 +108,18 @@ public class AccountController {
         AccountVO accountVO=AccountVO.builder().id(account.getId()).username(account.getUsername())
                 .role(account.getRole()).token(getToken(account)).build();
         return Result.success(accountVO);
+    }
+
+    /**
+     * 根据账户ID查询账户（供Feign远程调用）
+     * @param id 账户ID
+     * @return 账户信息
+     */
+    @GetMapping("/query/{id}")
+    @Operation(summary = "根据账户ID查询", description = "供订单服务Feign远程调用")
+    public Result<Account> query(@PathVariable("id") Long id) {
+        log.info("查询账户:{}", id);
+        return Result.success(accountService.query(id));
     }
 
     /**

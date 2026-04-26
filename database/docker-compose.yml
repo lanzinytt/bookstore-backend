@@ -25,7 +25,7 @@ services:
     image: phpmyadmin:latest
     container_name: bookstore-phpmyadmin-local
     environment:
-      PMA_HOST: mysql
+      PMA_HOST: bookstore-mysql-local
       PMA_USER: root
       PMA_PASSWORD: root123456
       PMA_PORT: 3306

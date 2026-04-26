@@ -61,3 +61,16 @@ CREATE TABLE IF NOT EXISTS lock_table (
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
   COMMENT = 'Transaction lock table';
+
+-- 分布式锁表（Seata 2.x 需要）
+CREATE TABLE IF NOT EXISTS distributed_lock (
+    lock_key VARCHAR(40) NOT NULL,
+    lock_value VARCHAR(200) NOT NULL,
+    expire BIGINT DEFAULT 0,
+    PRIMARY KEY (lock_key)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = 'Distributed lock table';
+
+INSERT IGNORE INTO distributed_lock (lock_key, lock_value, expire) VALUES ('HandleAllSession', ' ', 0);
