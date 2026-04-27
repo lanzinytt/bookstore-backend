@@ -10,12 +10,14 @@ import com.lanzinytt.dto.BookStockUpdateDTO;
 import com.lanzinytt.dto.OrderItemDTO;
 import com.lanzinytt.dto.OrderQueryDTO;
 import com.lanzinytt.dto.OrderSubmitDTO;
+import com.lanzinytt.dto.SeckillOrderSubmitDTO;
 import com.lanzinytt.entity.Order;
 import com.lanzinytt.entity.OrderDetail;
 import com.lanzinytt.entity.Shipment;
 import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.feign.AccountFeignClient;
 import com.lanzinytt.feign.ProductFeignClient;
+import com.lanzinytt.feign.SeckillFeignClient;
 import com.lanzinytt.mapper.OrderDetailMapper;
 import com.lanzinytt.mapper.OrderMapper;
 import com.lanzinytt.mapper.ShipmentMapper;
@@ -52,6 +54,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Autowired
     private ProductFeignClient productFeignClient;
+
+    @Autowired
+    private SeckillFeignClient seckillFeignClient;
 
     @Override
     public void insert(Order order) {
@@ -257,5 +262,67 @@ public class OrderServiceImpl implements OrderService {
 
         log.info("订单创建完成，订单ID：{}", order.getId());
         return submitVO;
+    }
+
+    @Override
+    @GlobalTransactional(name = "seckill_order_create_transaction", rollbackFor = Exception.class)
+    @Transactional
+    public OrderSubmitVO createSeckillOrder(SeckillOrderSubmitDTO seckillOrderSubmitDTO) {
+        if (seckillOrderSubmitDTO == null || seckillOrderSubmitDTO.getRequestId() == null
+                || seckillOrderSubmitDTO.getActivityId() == null || seckillOrderSubmitDTO.getCustomerId() == null
+                || seckillOrderSubmitDTO.getBookId() == null) {
+            throw new BaseException("秒杀订单参数不完整");
+        }
+
+        Result<?> accountResult = accountFeignClient.queryAccount(seckillOrderSubmitDTO.getCustomerId());
+        if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
+            throw new BaseException("客户不存在");
+        }
+
+        Order order = Order.builder()
+                .customerId(seckillOrderSubmitDTO.getCustomerId())
+                .orderDate(java.time.LocalDateTime.now())
+                .totalAmount(seckillOrderSubmitDTO.getSeckillPrice())
+                .remarks("秒杀订单 requestId=" + seckillOrderSubmitDTO.getRequestId() + ", activityId=" + seckillOrderSubmitDTO.getActivityId())
+                .status(0)
+                .build();
+        if (orderMapper.insert(order) <= 0) {
+            throw new BaseException("创建秒杀订单失败");
+        }
+
+        OrderDetail orderDetail = OrderDetail.builder()
+                .orderId(order.getId())
+                .bookId(seckillOrderSubmitDTO.getBookId())
+                .quantity(1)
+                .unitPrice(seckillOrderSubmitDTO.getSeckillPrice())
+                .build();
+        if (orderDetailMapper.insert(orderDetail) <= 0) {
+            throw new BaseException("创建秒杀订单详情失败");
+        }
+
+        BookStockUpdateDTO stockUpdateDTO = BookStockUpdateDTO.builder()
+                .bookId(seckillOrderSubmitDTO.getBookId())
+                .quantity(1)
+                .orderId(order.getId())
+                .build();
+        Result<Void> stockUpdateResult = productFeignClient.updateBookStock(stockUpdateDTO);
+        if (stockUpdateResult == null || stockUpdateResult.getCode() != 1) {
+            String errorMsg = stockUpdateResult != null ? stockUpdateResult.getMsg() : "库存更新失败";
+            throw new BaseException("库存更新失败：" + errorMsg);
+        }
+
+        return OrderSubmitVO.builder()
+                .orderId(order.getId())
+                .status(0)
+                .timestamp(System.currentTimeMillis())
+                .message("秒杀订单创建成功，等待支付")
+                .build();
+    }
+
+    @Override
+    public void markSeckillOrderFailed(String requestId, Long activityId, Long customerId, String failReason) {
+        seckillFeignClient.markFailed(requestId, activityId, customerId,
+                failReason == null || failReason.isBlank() ? "秒杀订单创建失败" : failReason);
+        log.warn("秒杀订单失败并归还令牌，requestId={}，activityId={}，customerId={}，reason={}", requestId, activityId, customerId, failReason);
     }
 }

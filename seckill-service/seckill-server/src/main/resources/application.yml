@@ -1,0 +1,35 @@
+bookstore:
+    jwt:
+        sign-secret-key: lanzinytt-sign-secret-key-1111111111111111111111
+        sign-ttl: 7200000
+        sign-token-name: token
+        sign-check-enabled: false
+
+spring:
+    config:
+        import: "optional:nacos:bookstore-rabbitmq.yml"
+    application:
+        name: bookstore-seckill-service
+    jackson:
+        default-property-inclusion: NON_NULL
+        serialization:
+            write-dates-as-timestamps: false
+            indent-output: true
+        time-zone: Asia/Shanghai
+        locale: zh_CN
+
+# 说明：
+# - 数据库 / Redis / Seata / Nacos 等环境相关配置已拆分到 application-local.yml 与 application-k8s.yml
+# - RabbitMQ 连接参数统一由 Nacos 配置 bookstore-rabbitmq.yml 下发
+
+mybatis-plus:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.lanzinytt.entity
+    configuration:
+        map-underscore-to-camel-case: true
+
+springdoc:
+    api-docs:
+        path: /v3/api-docs
+    swagger-ui:
+        path: /swagger-ui.html

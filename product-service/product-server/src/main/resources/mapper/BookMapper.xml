@@ -16,4 +16,11 @@
         WHERE publisher_id = #{publisherId}
     </update>
 
+    <update id="deductStock">
+        UPDATE book
+        SET stock = stock - #{quantity}
+        WHERE id = #{bookId}
+          AND stock >= #{quantity}
+    </update>
+
 </mapper>

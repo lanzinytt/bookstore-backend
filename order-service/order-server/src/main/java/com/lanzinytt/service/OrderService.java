@@ -2,6 +2,7 @@ package com.lanzinytt.service;
 
 import com.lanzinytt.dto.OrderQueryDTO;
 import com.lanzinytt.dto.OrderSubmitDTO;
+import com.lanzinytt.dto.SeckillOrderSubmitDTO;
 import com.lanzinytt.entity.Order;
 import com.lanzinytt.vo.OrderSubmitVO;
 import com.lanzinytt.vo.PageVO;
@@ -25,4 +26,8 @@ public interface OrderService {
      * @return 包含订单ID和状态的响应VO
      */
     OrderSubmitVO createOrder(OrderSubmitDTO orderSubmitDTO);
+
+    OrderSubmitVO createSeckillOrder(SeckillOrderSubmitDTO seckillOrderSubmitDTO);
+
+    void markSeckillOrderFailed(String requestId, Long activityId, Long customerId, String failReason);
 }

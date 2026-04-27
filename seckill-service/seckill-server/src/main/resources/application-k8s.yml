@@ -1,0 +1,33 @@
+server:
+  port: 8085
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  config:
+    import: "optional:nacos:bookstore-rabbitmq.yml"
+  application:
+    name: bookstore-seckill-service
+  jackson:
+    default-property-inclusion: NON_NULL
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+    time-zone: Asia/Shanghai
+    locale: zh_CN
+  cloud:
+    nacos:
+      discovery:
+        server-addr: nacos:8848
+        enabled: true
+      config:
+        server-addr: nacos:8848
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

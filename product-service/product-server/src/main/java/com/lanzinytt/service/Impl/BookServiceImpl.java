@@ -179,19 +179,13 @@ public class BookServiceImpl implements BookService{
         if (bookStockUpdateDTO.getBookId() == null || bookStockUpdateDTO.getQuantity() == null) {
             throw new BaseException("图书ID和销售数量不能为空");
         }
-        
-        Book book = query(bookStockUpdateDTO.getBookId());
-        
-        // 检查库存是否充足
-        if (book.getStock() < bookStockUpdateDTO.getQuantity()) {
-            throw new BaseException("图书库存不足，订单ID：" + bookStockUpdateDTO.getOrderId());
+        if (bookStockUpdateDTO.getQuantity() <= 0) {
+            throw new BaseException("销售数量必须大于0");
         }
-        
-        // 减少库存
-        book.setStock(book.getStock() - bookStockUpdateDTO.getQuantity());
-        
-        if (bookMapper.updateById(book) <= 0) {
-            throw new BaseException("更新图书库存失败");
+
+        int affectedRows = bookMapper.deductStock(bookStockUpdateDTO.getBookId(), bookStockUpdateDTO.getQuantity());
+        if (affectedRows <= 0) {
+            throw new BaseException("图书不存在或库存不足，订单ID：" + bookStockUpdateDTO.getOrderId());
         }
         
         log.info("图书库存更新成功，图书ID：{}，销售数量：{}，订单ID：{}", 

@@ -1,0 +1,54 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: bookstore-seckill-service
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: admin
+    password: admin123
+  datasource:
+    url: jdbc:mysql://localhost:13306/bookstore_seckill?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root123456
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: redis123456
+      database: 0
+      timeout: 2000ms
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: 127.0.0.1:8848
+      config:
+        enabled: true
+        server-addr: 127.0.0.1:8848
+        file-extension: yml
+        group: DEFAULT_GROUP
+        namespace: bookstore    
+
+# SEATA 分布式事务配置 - 本地开发模式（Nacos 配置中心）
+seata:
+  enabled: true
+  application-id: bookstore-seckill-service
+  tx-service-group: bookstore_tx_group
+  registry:
+    type: file
+  config:
+    type: file
+  service:
+    vgroup-mapping:
+      bookstore_tx_group: default
+    grouplist:
+      default: 127.0.0.1:8091

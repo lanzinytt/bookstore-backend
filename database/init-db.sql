@@ -3,7 +3,7 @@ SET NAMES utf8mb4;
 SET CHARACTER SET utf8mb4;
 
 -- 微服务分库初始化脚本
--- 库划分：bookstore_product | bookstore_user | bookstore_order
+-- 库划分：bookstore_product | bookstore_user | bookstore_order | bookstore_seckill
 
 -- ============================================================================
 -- PRODUCT SERVICE 数据库
@@ -217,6 +217,46 @@ CREATE TABLE IF NOT EXISTS shipment (
   INDEX idx_order (order_id),
   INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='物流信息表';
+
+-- ============================================================================
+-- SECKILL SERVICE 秒杀表（独立分库：bookstore_seckill）
+-- ============================================================================
+
+CREATE DATABASE IF NOT EXISTS bookstore_seckill CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE bookstore_seckill;
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS seckill_activity (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(128) NOT NULL,
+    book_id BIGINT NOT NULL,
+    seckill_price DECIMAL(10, 2) NOT NULL,
+    total_stock INT NOT NULL,
+    start_time DATETIME NOT NULL,
+    end_time DATETIME NOT NULL,
+    status TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL,
+    update_time DATETIME NOT NULL,
+    INDEX idx_book_id (book_id),
+    INDEX idx_status_time (status, start_time, end_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS seckill_order_record (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    request_id VARCHAR(64) NOT NULL,
+    activity_id BIGINT NOT NULL,
+    customer_id BIGINT NOT NULL,
+    book_id BIGINT NOT NULL,
+    status TINYINT NOT NULL DEFAULT 0,
+    order_id BIGINT NULL,
+    fail_reason VARCHAR(255) NULL,
+    create_time DATETIME NOT NULL,
+    update_time DATETIME NOT NULL,
+    UNIQUE KEY uk_request_id (request_id),
+    UNIQUE KEY uk_activity_customer (activity_id, customer_id),
+    INDEX idx_customer_id (customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
 -- SEATA 分布式事务 Undo Log 表

@@ -17,4 +17,9 @@ public interface BookMapper extends BaseMapper<Book>{
      * @return 更新行数
      */
     int setNullPublisherIdByPublisherId(Long publisherId);
+
+    /**
+     * 原子扣减库存：仅当库存充足时更新，避免并发超卖
+     */
+    int deductStock(Long bookId, Integer quantity);
 }

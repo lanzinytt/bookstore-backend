@@ -48,82 +48,7 @@ service.vgroupMapping.bookstore_tx_group=default',
   MD5('store.mode=db'),
   NOW(), NOW(), 'nacos', '127.0.0.1', 'seata-server', 'properties', ''
 );
-
 INSERT IGNORE INTO `config_info` (
-  `data_id`, `group_id`, `tenant_id`,
-  `content`, `md5`,
-  `gmt_create`, `gmt_modified`, `src_user`, `src_ip`, `app_name`, `type`, `encrypted_data_key`
-) VALUES (
-  'bookstore-product-service',
-  'DEFAULT_GROUP',
-  'bookstore',
-  'spring:
-  data:
-    redis:
-      host: bookstore-redis-local
-      port: 6379
-      password: redis123456
-      database: 0
-      timeout: 2000ms
-      jedis:
-        pool:
-          max-active: 8
-          max-idle: 8
-          min-idle: 0
-          max-wait: -1ms',
-  MD5('spring:'),
-  NOW(), NOW(), 'nacos', '127.0.0.1', 'bookstore-product-service', 'yaml', ''
-);
-INSERT IGNORE INTO `config_info` (
-  `data_id`, `group_id`, `tenant_id`,
-  `content`, `md5`,
-  `gmt_create`, `gmt_modified`, `src_user`, `src_ip`, `app_name`, `type`, `encrypted_data_key`
-) VALUES (
-  'bookstore-order-service',
-  'DEFAULT_GROUP',
-  'bookstore',
-  'spring:
-  data:
-    redis:
-      host: bookstore-redis-local
-      port: 6379
-      password: redis123456
-      database: 1
-      timeout: 2000ms
-      jedis:
-        pool:
-          max-active: 8
-          max-idle: 8
-          min-idle: 0
-          max-wait: -1ms',
-  MD5('spring:'),
-  NOW(), NOW(), 'nacos', '127.0.0.1', 'bookstore-order-service', 'yaml', ''
-);
-INSERT IGNORE INTO `config_info` (
-  `data_id`, `group_id`, `tenant_id`,
-  `content`, `md5`,
-  `gmt_create`, `gmt_modified`, `src_user`, `src_ip`, `app_name`, `type`, `encrypted_data_key`
-) VALUES (
-  'bookstore-user-service',
-  'DEFAULT_GROUP',
-  'bookstore',
-  'spring:
-  data:
-    redis:
-      host: bookstore-redis-local
-      port: 6379
-      password: redis123456
-      database: 2
-      timeout: 2000ms
-      jedis:
-        pool:
-          max-active: 8
-          max-idle: 8
-          min-idle: 0
-          max-wait: -1ms',
-  MD5('spring:'),
-  NOW(), NOW(), 'nacos', '127.0.0.1', 'bookstore-user-service', 'yaml', ''
-);INSERT IGNORE INTO `config_info` (
   `data_id`, `group_id`, `tenant_id`,
   `content`, `md5`,
   `gmt_create`, `gmt_modified`, `src_user`, `src_ip`, `app_name`, `type`, `encrypted_data_key`
@@ -140,3 +65,18 @@ service.default.grouplist=127.0.0.1:8091
 service.vgroupMapping.bookstore_tx_group=default',
   MD5('registry'),
   NOW(), NOW(), 'nacos', '127.0.0.1', 'seata-client', 'properties', ''
+
+);
+
+-- RabbitMQ shared config (used via spring.config.import optional:nacos:bookstore-rabbitmq.yml)
+INSERT IGNORE INTO `config_info` (
+  `data_id`, `group_id`, `tenant_id`,
+  `content`, `md5`,
+  `gmt_create`, `gmt_modified`, `src_user`, `src_ip`, `app_name`, `type`, `encrypted_data_key`
+) VALUES (
+  'bookstore-rabbitmq.yml',
+  'DEFAULT_GROUP',
+  'bookstore',
+  'spring:\n  rabbitmq:\n    host: rabbitmq\n    port: 5672\n    username: admin\n    password: admin123\n',
+  MD5('spring:'),
+  NOW(), NOW(), 'nacos', '127.0.0.1', 'bookstore', 'yaml', ''

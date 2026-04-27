@@ -18,6 +18,7 @@
 		<module>user-service</module>
 		<module>product-service</module>
 		<module>order-service</module>
+		<module>seckill-service</module>
 		<module>gateway</module>
 	</modules>
 	<name>bookstore</name>
@@ -99,6 +100,12 @@
 				<groupId>com.alibaba.cloud</groupId>
 				<artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
 			<version>2022.0.0.0</version>
+			</dependency>
+			<!-- Spring Cloud Nacos Config -->
+			<dependency>
+				<groupId>com.alibaba.cloud</groupId>
+				<artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+				<version>2022.0.0.0</version>
 			</dependency>
 			<!-- Spring Cloud OpenFeign -->
 			<dependency>
