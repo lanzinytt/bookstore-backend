@@ -31,7 +31,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     private static final String[] EXCLUDED_PATHS = {
         "/account/auth", 
         "/account/userRegister",
-        "/account/adminRegister"
+        "/account/adminRegister",
+        "/swagger-ui",
+        "/v3/api-docs"
     };
 
     @Override

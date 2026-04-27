@@ -19,10 +19,18 @@ spring:
         locale: zh_CN
     cloud:
         nacos:
+            discovery:
+                enabled: true
+                server-addr: 127.0.0.1:8848
+                namespace: bookstore
             config:
                 server-addr: 127.0.0.1:8848
                 file-extension: yml
-
+                group: DEFAULT_GROUP
+                namespace: bookstore
+        service-registry:
+            auto-registration:
+                enabled: true
 # 说明：
 # - 数据库 / Redis / Seata / Nacos 等环境相关配置已拆分到 application-local.yml 与 application-k8s.yml
 # - RabbitMQ 连接参数统一由 Nacos 配置 bookstore-rabbitmq.yml 下发

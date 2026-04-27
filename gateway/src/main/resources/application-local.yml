@@ -16,24 +16,24 @@ spring:
                 - id: product-route
                   uri: http://localhost:8002
                   predicates:
-                      - Path=/api/product/**
+                      - Path=/api/product/**,/api/product/v3/api-docs
+                  filters:
+                      - StripPrefix=2
+                - id: seckill-route
+                  uri: http://localhost:8005
+                  predicates:
+                      - Path=/api/seckill/**,/api/seckill/v3/api-docs
                   filters:
                       - StripPrefix=2
                 - id: user-route
                   uri: http://localhost:8001
                   predicates:
-                      - Path=/api/user/**
+                      - Path=/api/user/**,/api/user/v3/api-docs
                   filters:
                       - StripPrefix=2
                 - id: order-route
                   uri: http://localhost:8003
                   predicates:
-                      - Path=/api/order/**
+                      - Path=/api/order/**,/api/order/v3/api-docs
                   filters:
                       - StripPrefix=2
-                - id: swagger-ui-route
-                  uri: http://localhost:8001
-                  predicates:
-                      - Path=/swagger-ui.html,/v3/api-docs/**
-                  filters:
-                      - StripPrefix=0

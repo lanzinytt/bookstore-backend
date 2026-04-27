@@ -40,3 +40,18 @@ logging:
         root: INFO
         com.lanzinytt: DEBUG
         org.springframework.cloud.gateway: DEBUG
+
+springdoc:
+    api-docs:
+        enabled: true
+    swagger-ui:
+        path: /swagger-ui.html
+        urls:
+            - name: 用户服务
+              url: /api/user/v3/api-docs
+            - name: 商品服务
+              url: /api/product/v3/api-docs
+            - name: 订单服务
+              url: /api/order/v3/api-docs
+            - name: 秒杀服务
+              url: /api/seckill/v3/api-docs

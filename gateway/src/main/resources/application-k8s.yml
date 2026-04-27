@@ -31,6 +31,12 @@ spring:
                       - Path=/api/product/**
                   filters:
                       - StripPrefix=2
+                - id: seckill-route
+                  uri: http://seckill-service.bookstore.svc.cluster.local:8085
+                  predicates:
+                      - Path=/api/seckill/**
+                  filters:
+                      - StripPrefix=2
                 - id: user-route
                   uri: http://user-service.bookstore.svc.cluster.local:8081
                   predicates:
