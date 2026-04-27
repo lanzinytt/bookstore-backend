@@ -17,6 +17,11 @@ spring:
             indent-output: true
         time-zone: Asia/Shanghai
         locale: zh_CN
+    cloud:
+        nacos:
+            config:
+                server-addr: 127.0.0.1:8848
+                file-extension: yml
 
 # 说明：
 # - 数据库 / Redis / Seata / Nacos 等环境相关配置已拆分到 application-local.yml 与 application-k8s.yml

@@ -6,6 +6,8 @@ bookstore:
         sign-check-enabled: false
 
 spring:
+    config:
+        import: "optional:nacos:bookstore-rabbitmq.yml"
     application:
         name: bookstore-order-service
     datasource:
@@ -21,13 +23,17 @@ spring:
         time-zone: Asia/Shanghai
         locale: zh_CN
     cloud:
-        nacos:
-            discovery:
-                server-addr: nacos:8848
-                namespace: bookstore
-        service-registry:
-            auto-registration:
-                enabled: true
+      nacos:
+        discovery:
+          server-addr: 127.0.0.1:8848
+          namespace: bookstore
+        config:
+          server-addr: 127.0.0.1:8848
+          namespace: bookstore
+          file-extension: yml
+      service-registry:
+        auto-registration:
+            enabled: true
     jpa:
         hibernate:
             ddl-auto: none

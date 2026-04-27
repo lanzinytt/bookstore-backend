@@ -77,6 +77,7 @@ INSERT IGNORE INTO `config_info` (
   'bookstore-rabbitmq.yml',
   'DEFAULT_GROUP',
   'bookstore',
-  'spring:\n  rabbitmq:\n    host: rabbitmq\n    port: 5672\n    username: admin\n    password: admin123\n',
-  MD5('spring:'),
+  'spring:\n  rabbitmq:\n    host: localhost\n    port: 5672\n    username: admin\n    password: admin123\n    virtual-host: /\n',
+  MD5('spring:\n  rabbitmq:\n    host: localhost\n    port: 5672\n    username: admin\n    password: admin123\n    virtual-host: /\n'),
   NOW(), NOW(), 'nacos', '127.0.0.1', 'bookstore', 'yaml', ''
+);
