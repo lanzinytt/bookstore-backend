@@ -4,6 +4,7 @@ import com.lanzinytt.dto.OrderQueryDTO;
 import com.lanzinytt.dto.OrderSubmitDTO;
 import com.lanzinytt.dto.SeckillOrderSubmitDTO;
 import com.lanzinytt.entity.Order;
+import com.lanzinytt.vo.OrderWithDetailAndShipmentVO;
 import com.lanzinytt.vo.OrderSubmitVO;
 import com.lanzinytt.vo.PageVO;
 
@@ -18,6 +19,8 @@ public interface OrderService {
     void delete(Long id);
 
     PageVO<Order> pageQuery(OrderQueryDTO orderQueryDTO);
+
+    OrderWithDetailAndShipmentVO queryOrderWithDetailAndShipment(Long id);
 
     /**
      * 创建新订单（前端提交订单）

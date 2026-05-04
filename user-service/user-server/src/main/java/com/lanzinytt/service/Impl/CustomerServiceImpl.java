@@ -26,6 +26,12 @@ public class CustomerServiceImpl implements CustomerService {
     private AccountMapper accountMapper;
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "customer:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(Customer customer) {
         if (customer.getAccountId() == null) {
             throw new BaseException("账户ID不能为空");

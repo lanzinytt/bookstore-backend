@@ -26,6 +26,12 @@ public class OrderDetailServiceImpl implements OrderDetailService {
     private ProductFeignClient productFeignClient;
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "orderdetail:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(OrderDetail orderDetail) {
         if (orderDetail.getOrderId() == null) {
             throw new BaseException("订单ID不能为空");

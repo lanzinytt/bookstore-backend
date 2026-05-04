@@ -26,6 +26,12 @@ public class CategoryServiceImpl implements CategoryService {
     private BookMapper bookMapper;
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "category:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(Category category) {
         if (categoryMapper.insert(category) <= 0) {
             throw new BaseException("插入分类失败");
@@ -79,6 +85,12 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "category:list",
+        useSpEl = false,
+        expire = 300
+    )
     public List<CategoryVO> list() {
         List<CategoryVO> categoryVOs=categoryMapper.selectList(null).stream().map(category -> CategoryVO.builder()
                 .description(category.getDescription()).id(category.getId()).name(category.getName())

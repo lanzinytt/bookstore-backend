@@ -18,6 +18,7 @@ import com.lanzinytt.exception.BaseException;
 import com.lanzinytt.result.Result;
 import com.lanzinytt.service.OrderService;
 import com.lanzinytt.vo.OrderSubmitVO;
+import com.lanzinytt.vo.OrderWithDetailAndShipmentVO;
 import com.lanzinytt.vo.PageVO;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,6 +49,15 @@ public class OrderController {
         Order order = orderService.query(id);
         validateCustomerAccess(order.getCustomerId());
         return Result.success(order);
+    }
+
+    @GetMapping("/queryWithDetailAndShipment/{id}")
+    @Operation(summary = "查询订单聚合详情", description = "返回订单、订单商品和物流信息")
+    public Result<OrderWithDetailAndShipmentVO> queryWithDetailAndShipment(@PathVariable("id") Long id) {
+        log.info("查询订单聚合详情:{}", id);
+        OrderWithDetailAndShipmentVO detail = orderService.queryOrderWithDetailAndShipment(id);
+        validateCustomerAccess(detail.getCustomerId());
+        return Result.success(detail);
     }
 
     @AdminOnly(RoleConstant.ADMIN)

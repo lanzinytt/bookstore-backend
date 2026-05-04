@@ -26,6 +26,12 @@ public class PublisherServiceImpl implements PublisherService {
     private BookMapper bookMapper;
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "publisher:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(Publisher publisher) {
         if (publisherMapper.insert(publisher) <= 0) {
             throw new BaseException("插入出版商失败");

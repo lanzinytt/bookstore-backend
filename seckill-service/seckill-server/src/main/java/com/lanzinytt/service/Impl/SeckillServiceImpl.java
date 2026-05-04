@@ -60,8 +60,7 @@ public class SeckillServiceImpl implements SeckillService {
     @Autowired
     private RabbitTemplate rabbitTemplate;
 
-    @Override
-    public void createActivity(SeckillActivity activity) {
+    private void validateActivity(SeckillActivity activity) {
         if (activity == null || activity.getBookId() == null || activity.getTotalStock() == null) {
             throw new BaseException("活动参数不完整");
         }
@@ -71,11 +70,57 @@ public class SeckillServiceImpl implements SeckillService {
         if (!activity.getEndTime().isAfter(activity.getStartTime())) {
             throw new BaseException("活动结束时间必须晚于开始时间");
         }
+    }
+
+    @Override
+    public void createActivity(SeckillActivity activity) {
+        validateActivity(activity);
+        activity.setId(null);
         activity.setStatus(SeckillStatusConstant.ActivityStatus.NOT_STARTED);
         activity.setCreateTime(LocalDateTime.now());
         activity.setUpdateTime(LocalDateTime.now());
         if (seckillActivityMapper.insert(activity) <= 0) {
             throw new BaseException("创建秒杀活动失败");
+        }
+    }
+
+    @Override
+    public void updateActivity(SeckillActivity activity) {
+        if (activity == null || activity.getId() == null) {
+            throw new BaseException("活动ID不能为空");
+        }
+        validateActivity(activity);
+
+        SeckillActivity existing = seckillActivityMapper.selectById(activity.getId());
+        if (existing == null) {
+            throw new BaseException("秒杀活动不存在");
+        }
+
+        activity.setCreateTime(existing.getCreateTime());
+        activity.setUpdateTime(LocalDateTime.now());
+        if (activity.getStatus() == null) {
+            activity.setStatus(existing.getStatus());
+        }
+
+        if (seckillActivityMapper.updateById(activity) <= 0) {
+            throw new BaseException("更新秒杀活动失败");
+        }
+    }
+
+    @Override
+    public void deleteActivity(Long activityId) {
+        if (activityId == null) {
+            throw new BaseException("活动ID不能为空");
+        }
+
+        SeckillActivity activity = seckillActivityMapper.selectById(activityId);
+        if (activity == null) {
+            throw new BaseException("秒杀活动不存在");
+        }
+
+        stringRedisTemplate.delete(tokenKey(activityId));
+        if (seckillActivityMapper.deleteById(activityId) <= 0) {
+            throw new BaseException("删除秒杀活动失败");
         }
     }
 

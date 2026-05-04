@@ -39,11 +39,16 @@ public class SeckillOrderListener {
                     .bookId(message.getBookId())
                     .seckillPrice(toCent(message.getSeckillPrice()))
                     .build());
-                    seckillFeignClient.markSuccess(message.getRequestId(), submitVO.getOrderId());
+            seckillFeignClient.markSuccess(message.getRequestId(), submitVO.getOrderId());
             stringRedisTemplate.opsForValue().set(resultKey(message.getRequestId()), "SUCCESS:" + submitVO.getOrderId(), 2, TimeUnit.DAYS);
         } catch (Exception e) {
             log.error("秒杀订单创建失败，请求ID：{}", message.getRequestId(), e);
             orderService.markSeckillOrderFailed(message.getRequestId(), message.getActivityId(), message.getCustomerId(), e.getMessage());
+            seckillFeignClient.markFailed(
+                    message.getRequestId(),
+                    message.getActivityId(),
+                    message.getCustomerId(),
+                    e.getMessage() == null || e.getMessage().isBlank() ? "秒杀订单创建失败" : e.getMessage());
             stringRedisTemplate.opsForValue().set(resultKey(message.getRequestId()), e.getMessage(), 2, TimeUnit.DAYS);
         }
     }

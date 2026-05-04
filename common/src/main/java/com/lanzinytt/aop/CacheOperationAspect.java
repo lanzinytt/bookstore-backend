@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -85,6 +86,7 @@ public class CacheOperationAspect {
             case DELETE:
                 return handleUpdateDelete(joinPoint, cacheKey);
             case INSERT:
+                return handleInsert(joinPoint, cacheKey, cacheOp.expire());
             default:
                 return joinPoint.proceed();
         }
@@ -96,7 +98,7 @@ public class CacheOperationAspect {
     private Object handleSelect(ProceedingJoinPoint joinPoint, String cacheKey, long expire) throws Throwable {
         try {
             // 尝试从缓存获取 JSON
-            String cachedJson = stringRedisTemplate.opsForValue().get(cacheKey);
+            String cachedJson = stringRedisTemplate.opsForValue().get(Objects.requireNonNull(cacheKey));
             if (cachedJson != null) {
                 log.info("缓存命中 - Key: {}", cacheKey);
                 return deserializeFromCache(cachedJson, joinPoint);
@@ -112,7 +114,7 @@ public class CacheOperationAspect {
         if (result != null) {
             try {
                 String json = objectMapper.writeValueAsString(result);
-                stringRedisTemplate.opsForValue().set(cacheKey, json, expire, TimeUnit.SECONDS);
+                stringRedisTemplate.opsForValue().set(Objects.requireNonNull(cacheKey), Objects.requireNonNull(json), expire, TimeUnit.SECONDS);
                 log.info("数据已缓存 - Key: {}, 过期时间: {} 秒", cacheKey, expire);
             } catch (Exception e) {
                 log.warn("缓存数据失败，Key: {}", cacheKey, e);
@@ -162,6 +164,77 @@ public class CacheOperationAspect {
     }
 
     /**
+     * 处理插入操作 - 执行插入后写入单对象缓存，并清除列表/分页缓存
+     */
+    private Object handleInsert(ProceedingJoinPoint joinPoint, String cacheKey, long expire) throws Throwable {
+        Object result = joinPoint.proceed();
+
+        try {
+            invalidateCollectionCaches(cacheKey);
+            cacheInsertResult(cacheKey, result, expire);
+        } catch (Exception e) {
+            log.warn("处理插入缓存失败，Key: {}", cacheKey, e);
+        }
+
+        return result;
+    }
+
+    /**
+     * INSERT 后清理分页/列表缓存，例如 book:page:*、book:list:*
+     */
+    private void invalidateCollectionCaches(String cacheKey) {
+        String basePrefix = getBasePrefix(cacheKey);
+        deleteByPattern(basePrefix + "page:*");
+        deleteByPattern(basePrefix + "list:*");
+    }
+
+    /**
+     * INSERT 如果返回对象非空，则尝试写回单对象缓存
+     */
+    private void cacheInsertResult(String cacheKey, Object result, long expire) {
+        if (result == null || isCollectionCacheKey(cacheKey)) {
+            return;
+        }
+
+        try {
+            String json = objectMapper.writeValueAsString(result);
+            stringRedisTemplate.opsForValue().set(Objects.requireNonNull(cacheKey), Objects.requireNonNull(json), expire, TimeUnit.SECONDS);
+            log.info("插入结果已缓存 - Key: {}, 过期时间: {} 秒", cacheKey, expire);
+        } catch (Exception e) {
+            log.warn("缓存插入结果失败，Key: {}", cacheKey, e);
+        }
+    }
+
+    private void deleteByPattern(String pattern) {
+        var keys = stringRedisTemplate.keys(Objects.requireNonNull(pattern));
+        if (keys != null && !keys.isEmpty()) {
+            stringRedisTemplate.delete(keys);
+            log.info("集合缓存已清除 - Pattern: {}, 数量: {}", pattern, keys.size());
+        }
+    }
+
+    private boolean isCollectionCacheKey(String cacheKey) {
+        return cacheKey.contains(":page:") || cacheKey.contains(":list:");
+    }
+
+    private String getBasePrefix(String cacheKey) {
+        if (cacheKey.contains(":page:")) {
+            return cacheKey.substring(0, cacheKey.indexOf(":page:") + 1);
+        }
+        if (cacheKey.contains(":list:")) {
+            return cacheKey.substring(0, cacheKey.indexOf(":list:") + 1);
+        }
+
+        int secondColonIndex = cacheKey.indexOf(':', cacheKey.indexOf(':') + 1);
+        if (secondColonIndex > 0) {
+            return cacheKey.substring(0, secondColonIndex + 1);
+        }
+
+        int firstColonIndex = cacheKey.indexOf(':');
+        return firstColonIndex >= 0 ? cacheKey.substring(0, firstColonIndex + 1) : cacheKey;
+    }
+
+    /**
      * 解析缓存 key
      * 最终 key = keyPrefix + keySpEl (SpEL 表达式解析结果)
      * 当 useSpEl = false 时，直接返回 keyPrefix
@@ -180,11 +253,11 @@ public class CacheOperationAspect {
             // 构建 SpEL 评估上下文
             EvaluationContext context = new StandardEvaluationContext();
             for (int i = 0; i < paramNames.length; i++) {
-                context.setVariable(paramNames[i], args[i]);
+                context.setVariable(Objects.requireNonNull(paramNames[i]), args[i]);
             }
 
             // 解析 SpEL 动态表达式
-            String dynamicPart = spelParser.parseExpression(keySpEl).getValue(context, String.class);
+            String dynamicPart = Objects.requireNonNull(spelParser.parseExpression(keySpEl).getValue(context, String.class));
             return keyPrefix + dynamicPart;
         } catch (Exception e) {
             log.warn("SpEL 表达式解析失败，keyPrefix: {}, keySpEl: {}", keyPrefix, keySpEl, e);

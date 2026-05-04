@@ -1,5 +1,9 @@
 package com.lanzinytt.service.Impl;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +29,7 @@ import com.lanzinytt.result.Result;
 import com.lanzinytt.service.OrderService;
 import com.lanzinytt.service.ShipmentService;
 import com.lanzinytt.vo.OrderSubmitVO;
+import com.lanzinytt.vo.OrderWithDetailAndShipmentVO;
 import com.lanzinytt.vo.PageVO;
 
 import io.seata.spring.annotation.GlobalTransactional;
@@ -59,6 +64,12 @@ public class OrderServiceImpl implements OrderService {
     private SeckillFeignClient seckillFeignClient;
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "order:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(Order order) {
         if (order.getCustomerId() == null) {
             throw new BaseException("客户ID不能为空");
@@ -150,6 +161,60 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+            @Override
+            public OrderWithDetailAndShipmentVO queryOrderWithDetailAndShipment(Long id) {
+            Order order = query(id);
+
+            LambdaQueryWrapper<OrderDetail> detailWrapper = new LambdaQueryWrapper<>();
+            detailWrapper.eq(OrderDetail::getOrderId, id).orderByAsc(OrderDetail::getId);
+            List<OrderDetail> orderDetails = orderDetailMapper.selectList(detailWrapper);
+
+            LambdaQueryWrapper<Shipment> shipmentWrapper = new LambdaQueryWrapper<>();
+            shipmentWrapper.eq(Shipment::getOrderId, id).last("LIMIT 1");
+            Shipment shipment = shipmentMapper.selectOne(shipmentWrapper);
+
+            List<OrderWithDetailAndShipmentVO.OrderItemDetailVO> itemVOList = orderDetails == null
+                ? Collections.emptyList()
+                : orderDetails.stream().map(detail -> {
+                    Map<String, Object> book = fetchBookInfo(detail.getBookId());
+                    long subtotal = (detail.getUnitPrice() == null ? 0L : detail.getUnitPrice())
+                        * (detail.getQuantity() == null ? 0 : detail.getQuantity());
+                    return OrderWithDetailAndShipmentVO.OrderItemDetailVO.builder()
+                        .id(detail.getId())
+                        .bookId(detail.getBookId())
+                        .bookTitle(extractString(book, "title", "商品信息未知"))
+                        .imageUrl(extractString(book, "imageUrl", null))
+                        .unitPrice(detail.getUnitPrice())
+                        .quantity(detail.getQuantity())
+                        .subtotal(subtotal)
+                        .build();
+                }).toList();
+
+            long itemTotalAmount = itemVOList.stream()
+                .map(OrderWithDetailAndShipmentVO.OrderItemDetailVO::getSubtotal)
+                .filter(java.util.Objects::nonNull)
+                .reduce(0L, Long::sum);
+
+            return OrderWithDetailAndShipmentVO.builder()
+                .orderId(order.getId())
+                .customerId(order.getCustomerId())
+                .orderStatus(order.getStatus())
+                .orderStatusText(resolveOrderStatusText(order.getStatus()))
+                .orderDate(order.getOrderDate())
+                .totalAmount(order.getTotalAmount())
+                .remarks(order.getRemarks())
+                .shippingAddress(shipment == null ? null : shipment.getShippingAddress())
+                .shipmentStatus(shipment == null ? null : shipment.getStatus())
+                .shipmentStatusText(resolveShipmentStatusText(shipment == null ? null : shipment.getStatus()))
+                .shipDate(shipment == null ? null : shipment.getShipDate())
+                .estimatedDelivery(shipment == null ? null : shipment.getEstimatedDelivery())
+                .actualDelivery(shipment == null ? null : shipment.getActualDelivery())
+                .trackingNumber(shipment == null ? null : shipment.getTrackingNumber())
+                .items(itemVOList)
+                .itemTotalAmount(itemTotalAmount)
+                .build();
+            }
+
     /**
      * 创建新订单 - 使用SEATA AT模式进行分布式事务管理
      * 
@@ -164,6 +229,11 @@ public class OrderServiceImpl implements OrderService {
      * @return 包含订单ID和状态的VO
      */
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "order:",
+        useSpEl = false
+    )
     @GlobalTransactional(name = "order_create_transaction", rollbackFor = Exception.class)
     @Transactional
     public OrderSubmitVO createOrder(OrderSubmitDTO orderSubmitDTO) {
@@ -324,5 +394,62 @@ public class OrderServiceImpl implements OrderService {
         seckillFeignClient.markFailed(requestId, activityId, customerId,
                 failReason == null || failReason.isBlank() ? "秒杀订单创建失败" : failReason);
         log.warn("秒杀订单失败并归还令牌，requestId={}，activityId={}，customerId={}，reason={}", requestId, activityId, customerId, failReason);
+    }
+
+    private Map<String, Object> fetchBookInfo(Long bookId) {
+        if (bookId == null) {
+            return null;
+        }
+        Result<?> result = productFeignClient.queryBook(bookId);
+        if (result == null || result.getCode() != 1 || result.getData() == null) {
+            return null;
+        }
+        Object data = result.getData();
+        if (data instanceof Map<?, ?> rawMap) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> map = (Map<String, Object>) rawMap;
+            return map;
+        }
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            return objectMapper.convertValue(data, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {
+            });
+        } catch (IllegalArgumentException e) {
+            log.warn("转换图书信息失败，bookId={}", bookId, e);
+            return null;
+        }
+    }
+
+    private String extractString(Map<String, Object> map, String key, String defaultValue) {
+        if (map == null) {
+            return defaultValue;
+        }
+        Object value = map.get(key);
+        return value == null ? defaultValue : String.valueOf(value);
+    }
+
+    private String resolveOrderStatusText(Integer status) {
+        if (status == null) {
+            return "未知";
+        }
+        return switch (status) {
+            case 0 -> "待支付";
+            case 1 -> "已支付";
+            case 2 -> "已发货";
+            case 3 -> "已收货";
+            default -> "未知";
+        };
+    }
+
+    private String resolveShipmentStatusText(Integer status) {
+        if (status == null) {
+            return "未知";
+        }
+        return switch (status) {
+            case 0 -> "待发货";
+            case 1 -> "运输中";
+            case 2 -> "已送达";
+            default -> "未知";
+        };
     }
 }

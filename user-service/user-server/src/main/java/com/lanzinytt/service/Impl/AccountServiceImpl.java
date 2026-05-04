@@ -1,6 +1,7 @@
 package com.lanzinytt.service.Impl;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,8 @@ import com.lanzinytt.mapper.CustomerMapper;
 import com.lanzinytt.mapper.ShareCodeMapper;
 import com.lanzinytt.service.AccountService;
 import com.lanzinytt.vo.PageVO;
+import com.lanzinytt.annotation.CacheOperation;
+import com.lanzinytt.annotation.CacheOperation.OperationType;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -106,13 +109,19 @@ public class AccountServiceImpl implements AccountService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "account:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(Account account) {
         if (account == null) {
             throw new BaseException("账户不能为空");
         }
         // 密码需要MD5加密
         if (account.getPassword() != null) {
-            account.setPassword(DigestUtils.md5DigestAsHex(account.getPassword().getBytes()));
+            account.setPassword(DigestUtils.md5DigestAsHex(Objects.requireNonNull(account.getPassword()).getBytes()));
         }
         if (account.getRole() == null) {
             account.setRole(RoleConstant.USER);
@@ -123,6 +132,13 @@ public class AccountServiceImpl implements AccountService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "account:",
+        keySpEl = "#id",
+        useSpEl = true,
+        expire = 1800
+    )
     public Account query(Long id) {
         Account account = accountMapper.selectById(id);
         if (account == null) {
@@ -132,6 +148,11 @@ public class AccountServiceImpl implements AccountService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.UPDATE,
+        keyPrefix = "account:",
+        useSpEl = false
+    )
     public void update(Account account) {
         if (account.getId() == null) {
             throw new BaseException("账户ID不能为空");
@@ -142,6 +163,11 @@ public class AccountServiceImpl implements AccountService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.DELETE,
+        keyPrefix = "account:",
+        useSpEl = false
+    )
     public void delete(Long id) {
         query(id);
         // 删除账户前，级联删除关联的客户记录
@@ -188,6 +214,13 @@ public class AccountServiceImpl implements AccountService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.SELECT,
+        keyPrefix = "account:page:",
+        keySpEl = "T(String).valueOf(#page) + ':' + T(String).valueOf(#pageSize)",
+        useSpEl = true,
+        expire = 120
+    )
     public PageVO<Account> pageQuery(Long page, Long pageSize) {
         long pageNum = page == null || page < 1 ? 1L : page;
         long size = pageSize == null || pageSize < 1 ? 10L : pageSize;

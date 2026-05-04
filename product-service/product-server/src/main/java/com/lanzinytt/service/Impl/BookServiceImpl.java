@@ -54,6 +54,12 @@ public class BookServiceImpl implements BookService{
     /**
      * 插入图书
      */
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "book:",
+        useSpEl = false,
+        expire = 1800
+    )
     @Override
     @SuppressWarnings("null")
     public void insert(BookDTO bookDTO) {

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -37,6 +38,22 @@ public class SeckillController {
     public Result<String> createActivity(@RequestBody SeckillActivity activity) {
         seckillService.createActivity(activity);
         return Result.success("创建成功");
+    }
+
+    @PostMapping("/activity/update")
+    @Operation(summary = "更新秒杀活动")
+    @AdminOnly(RoleConstant.ADMIN)
+    public Result<String> updateActivity(@RequestBody SeckillActivity activity) {
+        seckillService.updateActivity(activity);
+        return Result.success("更新成功");
+    }
+
+    @DeleteMapping("/activity/{activityId}")
+    @Operation(summary = "删除秒杀活动")
+    @AdminOnly(RoleConstant.ADMIN)
+    public Result<String> deleteActivity(@PathVariable Long activityId) {
+        seckillService.deleteActivity(activityId);
+        return Result.success("删除成功");
     }
 
     @GetMapping("/activity/list")

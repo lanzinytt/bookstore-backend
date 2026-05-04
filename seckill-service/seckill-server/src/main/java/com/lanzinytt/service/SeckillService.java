@@ -10,6 +10,10 @@ public interface SeckillService {
 
     void createActivity(SeckillActivity activity);
 
+    void updateActivity(SeckillActivity activity);
+
+    void deleteActivity(Long activityId);
+
     List<SeckillActivity> listActivities(Integer status);
 
     void warmUpStock(Long activityId);

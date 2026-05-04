@@ -26,6 +26,12 @@ public class ShipmentServiceImpl implements ShipmentService {
     private OrderMapper orderMapper;
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "shipment:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(Shipment shipment) {
         if (shipment.getOrderId() == null) {
             throw new BaseException("订单ID不能为空");

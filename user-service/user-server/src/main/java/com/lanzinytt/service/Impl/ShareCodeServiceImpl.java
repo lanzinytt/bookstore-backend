@@ -71,6 +71,12 @@ public class ShareCodeServiceImpl implements ShareCodeService{
     }
 
     @Override
+    @CacheOperation(
+        type = OperationType.INSERT,
+        keyPrefix = "sharecode:",
+        useSpEl = false,
+        expire = 1800
+    )
     public void insert(ShareCode shareCode) {
         if (shareCode == null) {
             throw new BaseException("邀请码不能为空");
