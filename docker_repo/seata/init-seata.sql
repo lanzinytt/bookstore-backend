@@ -50,13 +50,15 @@ CREATE TABLE IF NOT EXISTS lock_table (
     xid VARCHAR(96),
     transaction_id BIGINT,
     branch_id BIGINT,
+  status TINYINT NOT NULL DEFAULT 0 COMMENT '0:locked ,1:rollbacking',
     resource_id VARCHAR(256),
     table_name VARCHAR(32),
     pk VARCHAR(36),
     gmt_create DATETIME,
     gmt_modified DATETIME,
     PRIMARY KEY (row_key),
-    KEY idx_branch_id (branch_id)
+  KEY idx_branch_id (branch_id),
+  KEY idx_status (status)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci

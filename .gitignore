@@ -34,3 +34,6 @@ build/
 
 ### Sensitive Configuration Files ###
 .setting/
+
+**/**.ps1
+**/**.md

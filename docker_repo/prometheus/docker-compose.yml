@@ -1,0 +1,24 @@
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: bookstore-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - bookstore_network
+    restart: always
+
+networks:
+  bookstore_network:
+    external: true
+
+volumes:
+  prometheus_data:
+    driver: local

@@ -159,10 +159,10 @@ public class AccountServiceImpl implements AccountService{
     public Account registerCustomer(CustomerRegisterDTO customerRegisterDTO) {
         String username = customerRegisterDTO.getUsername();
         
-        // 检查邮箱（username）是否已存在
+        // 检查用户名是否已存在
         Account existed = accountMapper.getByUsername(username);
         if(existed != null){
-            throw new BaseException("邮箱已经注册");
+            throw new BaseException("用户名已经注册");
         }
 
         // 创建Account对象，设置为普通用户角色

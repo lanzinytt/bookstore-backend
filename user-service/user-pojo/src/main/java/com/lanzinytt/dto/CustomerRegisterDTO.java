@@ -9,7 +9,7 @@ import lombok.Data;
 @Schema(description = "用户（客户）注册时传递数据")
 public class CustomerRegisterDTO implements Serializable{
     
-    @Schema(description = "用户名/邮箱")
+    @Schema(description = "用户名")
     private String username;
     
     @Schema(description = "密码")
