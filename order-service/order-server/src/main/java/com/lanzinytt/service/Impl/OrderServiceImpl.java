@@ -32,6 +32,8 @@ import com.lanzinytt.vo.OrderSubmitVO;
 import com.lanzinytt.vo.OrderWithDetailAndShipmentVO;
 import com.lanzinytt.vo.PageVO;
 
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
 
@@ -63,6 +65,9 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private SeckillFeignClient seckillFeignClient;
 
+    @Autowired
+    private Tracer tracer;
+
     @Override
     @CacheOperation(
         type = OperationType.INSERT,
@@ -72,12 +77,12 @@ public class OrderServiceImpl implements OrderService {
     )
     public void insert(Order order) {
         if (order.getCustomerId() == null) {
-            throw new BaseException("客户ID不能为空");
+            throw new BaseException("账户ID不能为空");
         }
-        // 通过 Feign 客户端调用用户服务验证客户是否存在
+        // 通过 Feign 客户端调用用户服务验证账户是否存在
         Result<?> accountResult = accountFeignClient.queryAccount(order.getCustomerId());
         if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
-            throw new BaseException("客户不存在");
+            throw new BaseException("账户不存在");
         }
         if (orderMapper.insert(order) <= 0) {
             throw new BaseException("插入订单失败");
@@ -237,17 +242,17 @@ public class OrderServiceImpl implements OrderService {
     @GlobalTransactional(name = "order_create_transaction", rollbackFor = Exception.class)
     @Transactional
     public OrderSubmitVO createOrder(OrderSubmitDTO orderSubmitDTO) {
-        log.info("开始创建订单，客户ID：{}", orderSubmitDTO.getCustomerId());
+        log.info("开始创建订单，账户ID：{}", orderSubmitDTO.getCustomerId());
 
-        // 1. 验证客户是否存在
+        // 1. 验证账户是否存在
         if (orderSubmitDTO.getCustomerId() == null) {
-            throw new BaseException("客户ID不能为空");
+            throw new BaseException("账户ID不能为空");
         }
 
         Result<?> accountResult = accountFeignClient.queryAccount(orderSubmitDTO.getCustomerId());
         if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
-            log.error("客户不存在或验证失败，客户ID：{}", orderSubmitDTO.getCustomerId());
-            throw new BaseException("客户不存在");
+            log.error("账户不存在或验证失败，账户ID：{}", orderSubmitDTO.getCustomerId());
+            throw new BaseException("账户不存在");
         }
 
         // 2. 验证订单项目
@@ -334,6 +339,130 @@ public class OrderServiceImpl implements OrderService {
         return submitVO;
     }
 
+    /**
+     * 侦察版创建订单。
+     *
+     * 用途：
+     * 1. 在 Zipkin 中拆出关键业务阶段；
+     * 2. 排查 account 校验、订单写入、物流写入、订单项处理、库存扣减等耗时；
+     * 3. 与原版 createOrder 保持并存，调用方可临时切换。
+     *
+     * 使用方式：
+     * - 需要排查时，在 Controller 中把 orderService.createOrder(...) 临时改成
+     *   orderService.createOrderProbe(...)
+     * - 排查结束后再切回 createOrder(...)
+     */
+    @Override
+    @GlobalTransactional(name = "order_create_probe_transaction", rollbackFor = Exception.class)
+    @Transactional
+    public OrderSubmitVO createOrderProbe(OrderSubmitDTO orderSubmitDTO) {
+        log.info("[probe] 开始创建订单，账户ID：{}", orderSubmitDTO.getCustomerId());
+
+        traceStep("validate-account", () -> {
+            if (orderSubmitDTO.getCustomerId() == null) {
+                throw new BaseException("账户ID不能为空");
+            }
+
+            Result<?> accountResult = accountFeignClient.queryAccount(orderSubmitDTO.getCustomerId());
+            if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
+                log.error("[probe] 账户不存在或验证失败，账户ID：{}", orderSubmitDTO.getCustomerId());
+                throw new BaseException("账户不存在");
+            }
+        });
+
+        traceStep("validate-items", () -> {
+            if (orderSubmitDTO.getItems() == null || orderSubmitDTO.getItems().isEmpty()) {
+                throw new BaseException("订单项目不能为空");
+            }
+        });
+
+        Order order = traceStep("insert-order", () -> {
+            Order newOrder = Order.builder()
+                    .customerId(orderSubmitDTO.getCustomerId())
+                    .orderDate(orderSubmitDTO.getOrderDate())
+                    .totalAmount(orderSubmitDTO.getTotalAmount())
+                    .remarks(orderSubmitDTO.getRemarks())
+                    .status(0)
+                    .build();
+
+            if (orderMapper.insert(newOrder) <= 0) {
+                throw new BaseException("创建订单失败");
+            }
+
+            log.info("[probe] 订单创建成功，订单ID：{}", newOrder.getId());
+            return newOrder;
+        });
+
+        traceStep("insert-shipment", () -> {
+            Shipment shipment = Shipment.builder()
+                    .orderId(order.getId())
+                    .shippingAddress(orderSubmitDTO.getShippingAddress())
+                    .status(0)
+                    .build();
+
+            try {
+                shipmentService.insert(shipment);
+                log.info("[probe] 物流记录创建成功，订单ID：{}", order.getId());
+            } catch (Exception e) {
+                log.error("[probe] 创建物流记录失败，订单ID：{}", order.getId(), e);
+                throw new BaseException("创建物流记录失败：" + e.getMessage());
+            }
+        });
+
+        traceStep("process-order-items", () -> {
+            try {
+                for (OrderItemDTO itemDTO : orderSubmitDTO.getItems()) {
+                    final Long bookId = itemDTO.getBookId();
+
+                    traceStep("insert-order-detail-" + bookId, () -> {
+                        OrderDetail orderDetail = OrderDetail.builder()
+                                .orderId(order.getId())
+                                .bookId(itemDTO.getBookId())
+                                .quantity(itemDTO.getQuantity())
+                                .unitPrice(itemDTO.getUnitPrice())
+                                .build();
+
+                        if (orderDetailMapper.insert(orderDetail) <= 0) {
+                            throw new BaseException("创建订单详情失败，订单ID：" + order.getId());
+                        }
+                    });
+
+                    traceStep("update-book-stock-" + bookId, () -> {
+                        BookStockUpdateDTO stockUpdateDTO = BookStockUpdateDTO.builder()
+                                .bookId(itemDTO.getBookId())
+                                .quantity(itemDTO.getQuantity())
+                                .orderId(order.getId())
+                                .build();
+
+                        Result<Void> stockUpdateResult = productFeignClient.updateBookStock(stockUpdateDTO);
+                        if (stockUpdateResult == null || stockUpdateResult.getCode() != 1) {
+                            String errorMsg = stockUpdateResult != null ? stockUpdateResult.getMsg() : "库存更新失败";
+                            log.error("[probe] 库存更新失败，图书ID：{}，原因：{}", itemDTO.getBookId(), errorMsg);
+                            throw new BaseException("库存更新失败：" + errorMsg);
+                        }
+
+                        log.info("[probe] 库存更新成功，图书ID：{}，销售数量：{}", itemDTO.getBookId(), itemDTO.getQuantity());
+                    });
+                }
+            } catch (Exception e) {
+                log.error("[probe] 订单项目处理失败，订单ID：{}", order.getId(), e);
+                throw new BaseException("订单处理失败：" + e.getMessage());
+            }
+        });
+
+        return traceStep("build-response", () -> {
+            OrderSubmitVO submitVO = OrderSubmitVO.builder()
+                    .orderId(order.getId())
+                    .status(0)
+                    .timestamp(System.currentTimeMillis())
+                    .message("订单创建成功，等待支付")
+                    .build();
+
+            log.info("[probe] 订单创建完成，订单ID：{}", order.getId());
+            return submitVO;
+        });
+    }
+
     @Override
     @GlobalTransactional(name = "seckill_order_create_transaction", rollbackFor = Exception.class)
     @Transactional
@@ -346,7 +475,7 @@ public class OrderServiceImpl implements OrderService {
 
         Result<?> accountResult = accountFeignClient.queryAccount(seckillOrderSubmitDTO.getCustomerId());
         if (accountResult == null || accountResult.getCode() != 1 || accountResult.getData() == null) {
-            throw new BaseException("客户不存在");
+            throw new BaseException("账户不存在");
         }
 
         Order order = Order.builder()
@@ -418,6 +547,41 @@ public class OrderServiceImpl implements OrderService {
             log.warn("转换图书信息失败，bookId={}", bookId, e);
             return null;
         }
+    }
+
+    private void traceStep(String spanName, Runnable action) {
+        Span span = tracer.nextSpan().name(spanName).start();
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            action.run();
+        } catch (RuntimeException e) {
+            span.error(e);
+            throw e;
+        } catch (Exception e) {
+            span.error(e);
+            throw new RuntimeException(e);
+        } finally {
+            span.end();
+        }
+    }
+
+    private <T> T traceStep(String spanName, TraceSupplier<T> action) {
+        Span span = tracer.nextSpan().name(spanName).start();
+        try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+            return action.get();
+        } catch (RuntimeException e) {
+            span.error(e);
+            throw e;
+        } catch (Exception e) {
+            span.error(e);
+            throw new RuntimeException(e);
+        } finally {
+            span.end();
+        }
+    }
+
+    @FunctionalInterface
+    private interface TraceSupplier<T> {
+        T get() throws Exception;
     }
 
     private String extractString(Map<String, Object> map, String key, String defaultValue) {

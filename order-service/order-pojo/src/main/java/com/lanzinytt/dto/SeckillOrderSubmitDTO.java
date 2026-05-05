@@ -19,7 +19,7 @@ public class SeckillOrderSubmitDTO {
     @Schema(description = "秒杀活动ID")
     private Long activityId;
 
-    @Schema(description = "客户ID")
+    @Schema(description = "账户ID")
     private Long customerId;
 
     @Schema(description = "图书ID")

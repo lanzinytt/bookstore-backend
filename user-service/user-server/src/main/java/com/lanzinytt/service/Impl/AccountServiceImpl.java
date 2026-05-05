@@ -5,6 +5,7 @@ import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -181,6 +182,7 @@ public class AccountServiceImpl implements AccountService{
      * 用户凭客户信息注册
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @SuppressWarnings("null")
     public Account registerCustomer(CustomerRegisterDTO customerRegisterDTO) {
         String username = customerRegisterDTO.getUsername();
@@ -198,7 +200,9 @@ public class AccountServiceImpl implements AccountService{
                 .status(StatusConstant.ENABLE)
                 .role(RoleConstant.USER)
                 .build();
-        accountMapper.insert(account);
+        if (accountMapper.insert(account) <= 0) {
+            throw new BaseException("创建账户失败");
+        }
 
         // 创建Customer对象，关联到新创建的Account
         Customer customer = Customer.builder()
@@ -208,7 +212,9 @@ public class AccountServiceImpl implements AccountService{
                 .address(customerRegisterDTO.getAddress())
                 .registerTime(LocalDateTime.now())
                 .build();
-        customerMapper.insert(customer);
+        if (customerMapper.insert(customer) <= 0) {
+            throw new BaseException("创建客户资料失败");
+        }
 
         return account;
     }

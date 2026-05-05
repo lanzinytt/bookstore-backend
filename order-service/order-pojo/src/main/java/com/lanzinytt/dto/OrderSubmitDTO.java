@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Schema(description = "提交订单DTO")
 public class OrderSubmitDTO {
 
-    @Schema(description = "客户ID")
+    @Schema(description = "账户ID")
     private Long customerId;
 
     @Schema(description = "订单日期 (ISO 8601格式)")

@@ -67,6 +67,7 @@ public class CategoryController {
     @GetMapping("/list")
     @Operation(summary = "列举分类",description = "")
     public Result<List<CategoryVO>> list(){
+        log.info("列举分类");
         List<CategoryVO> categoryVOs=categoryService.list();
         return Result.success(categoryVOs);
     }

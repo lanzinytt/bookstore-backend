@@ -30,6 +30,15 @@ public interface OrderService {
      */
     OrderSubmitVO createOrder(OrderSubmitDTO orderSubmitDTO);
 
+    /**
+     * 创建新订单（侦察版）
+     * 使用手动 Tracing Span 拆分关键阶段，便于在 Zipkin 中定位慢点。
+     * 正式使用时可在 Controller 中与 createOrder 互相切换。
+     * @param orderSubmitDTO 订单提交数据
+     * @return 包含订单ID和状态的响应VO
+     */
+    OrderSubmitVO createOrderProbe(OrderSubmitDTO orderSubmitDTO);
+
     OrderSubmitVO createSeckillOrder(SeckillOrderSubmitDTO seckillOrderSubmitDTO);
 
     void markSeckillOrderFailed(String requestId, Long activityId, Long customerId, String failReason);

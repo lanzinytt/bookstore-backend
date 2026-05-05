@@ -111,7 +111,9 @@ public class OrderController {
         log.info("提交订单：{}", orderSubmitDTO);
         
         try {
+            //TODO : 订单提交功能开发中，暂时使用探针版本以便调试和性能分析
             OrderSubmitVO result = orderService.createOrder(orderSubmitDTO);
+            // OrderSubmitVO result = orderService.createOrderProbe(orderSubmitDTO);
             log.info("订单提交成功，订单ID：{}", result.getOrderId());
             return Result.success(result);
         } catch (BaseException e) {
